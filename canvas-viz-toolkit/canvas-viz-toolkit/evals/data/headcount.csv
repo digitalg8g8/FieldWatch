@@ -1,0 +1,60 @@
+employee_id,region,department,team,name,role,tenure_years
+E0001,EMEA,Water Ops,Treatment,Yuki Kovacs,Senior Engineer,8
+E0002,EMEA,Water Ops,Treatment,Naledi Almeida,Senior Engineer,17
+E0003,EMEA,Water Ops,Treatment,Aiko Ferreira,Manager,1
+E0004,EMEA,Water Ops,Distribution,Devi Marchetti,Lead,7
+E0005,EMEA,Water Ops,Quality Lab,Tariq Ferreira,Lead,3
+E0006,EMEA,Water Ops,Quality Lab,Yuki Lindqvist,Senior Engineer,16
+E0007,EMEA,Water Ops,Quality Lab,Freya Malik,Senior Engineer,16
+E0008,EMEA,Grid Services,SCADA,Jonas Ferreira,Manager,3
+E0009,EMEA,Grid Services,Telemetry,Bram Nasser,Analyst,6
+E0010,EMEA,Compliance,Regulatory,Anika Novak,Manager,13
+E0011,EMEA,Compliance,Regulatory,Bianca Rahman,Manager,3
+E0012,EMEA,Compliance,Regulatory,Zara Delgado,Senior Engineer,1
+E0013,EMEA,Compliance,Regulatory,Anders Cabrera,Analyst,5
+E0014,EMEA,Compliance,Audit,Farid Watanabe,Technician,18
+E0015,EMEA,Compliance,Audit,Mei Okonkwo,Engineer,4
+E0016,EMEA,Compliance,Audit,Marta Watanabe,Analyst,7
+E0017,EMEA,Compliance,Audit,Omar Okonkwo,Lead,7
+E0018,Americas,Water Ops,Treatment,Ravi Almeida,Technician,11
+E0019,Americas,Water Ops,Treatment,Sofia Mensah,Analyst,5
+E0020,Americas,Water Ops,Treatment,Ingrid Ferreira,Analyst,19
+E0021,Americas,Water Ops,Distribution,Ravi Watanabe,Technician,5
+E0022,Americas,Water Ops,Distribution,Marta Iyer,Engineer,15
+E0023,Americas,Water Ops,Distribution,Rafael Kovacs,Engineer,5
+E0024,Americas,Water Ops,Distribution,Rafael Watanabe,Analyst,4
+E0025,Americas,Water Ops,Quality Lab,Mateo Iyer,Technician,18
+E0026,Americas,Grid Services,SCADA,Leila Mensah,Engineer,8
+E0027,Americas,Grid Services,SCADA,Freya Chen,Engineer,4
+E0028,Americas,Grid Services,SCADA,Ravi Fraser,Technician,1
+E0029,Americas,Grid Services,SCADA,Kenji Fraser,Lead,17
+E0030,Americas,Grid Services,Telemetry,Devi Fraser,Technician,18
+E0031,Americas,Grid Services,Telemetry,Jonas Iyer,Senior Engineer,17
+E0032,Americas,Field Engineering,Commissioning,Sinead Nasser,Analyst,5
+E0033,Americas,Field Engineering,Commissioning,Sanjay Lindqvist,Analyst,15
+E0034,Americas,Field Engineering,Commissioning,Mateo Novak,Manager,8
+E0035,Americas,Field Engineering,Maintenance,Kenji Nasser,Manager,10
+E0036,Americas,Field Engineering,Maintenance,Hugo Watanabe,Manager,12
+E0037,Americas,Field Engineering,Maintenance,Anders Chen,Senior Engineer,15
+E0038,Americas,Field Engineering,Maintenance,Yuki Lindqvist,Analyst,16
+E0039,Americas,Field Engineering,Instrumentation,Yuki Delgado,Manager,14
+E0040,Americas,Field Engineering,Instrumentation,Ravi Rahman,Lead,14
+E0041,APAC,Water Ops,Treatment,Farid Malik,Engineer,12
+E0042,APAC,Water Ops,Treatment,Priya Malik,Technician,15
+E0043,APAC,Water Ops,Distribution,Priya Rahman,Lead,17
+E0044,APAC,Water Ops,Distribution,Lars Iyer,Engineer,4
+E0045,APAC,Water Ops,Distribution,Yuki Lindqvist,Engineer,9
+E0046,APAC,Water Ops,Distribution,Devi Haddad,Senior Engineer,9
+E0047,APAC,Water Ops,Quality Lab,Klara Chen,Analyst,5
+E0048,APAC,Water Ops,Quality Lab,Emeka Iyer,Technician,16
+E0049,APAC,Compliance,Regulatory,Rosa Chen,Engineer,6
+E0050,APAC,Compliance,Regulatory,Klara Novak,Lead,1
+E0051,APAC,Compliance,Regulatory,Rosa Chen,Engineer,8
+E0052,APAC,Compliance,Audit,Sofia Lindqvist,Analyst,1
+E0053,APAC,Field Engineering,Commissioning,Sinead Tanaka,Lead,5
+E0054,APAC,Field Engineering,Commissioning,Tomas Iyer,Manager,8
+E0055,APAC,Field Engineering,Commissioning,Hugo Delgado,Lead,2
+E0056,APAC,Field Engineering,Maintenance,Freya Berg,Manager,10
+E0057,APAC,Field Engineering,Maintenance,Marta Nasser,Lead,15
+E0058,APAC,Field Engineering,Instrumentation,Devi Ferreira,Engineer,9
+E0059,APAC,Field Engineering,Instrumentation,Tomas Okonkwo,Engineer,17
