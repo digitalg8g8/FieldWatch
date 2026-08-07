@@ -1,0 +1,56 @@
+{
+  "skill_name": "canvas-viz-toolkit",
+  "evals": [
+    {
+      "id": 0,
+      "name": "offline-world-map-from-csv",
+      "prompt": "we run 40 water treatment sites across the group and i need something for the ops review thursday morning \u2014 a world map showing where they all are, coloured by whether each one is running / in maintenance / offline. data's in facilities.csv. big thing is it has to work with no internet, the review room has no wifi and last time the map tiles never loaded and i looked like an idiot. single html file i can just open would be perfect",
+      "expected_output": "A single self-contained .html file that opens with no network access and renders a world map with all 40 sites positioned correctly, coloured by status. No CDN links, no tile server, no external script/style URLs.",
+      "files": [
+        "data/facilities.csv"
+      ],
+      "assertions": [
+        "Delivers a single .html file that opens standalone with no companion files",
+        "Contains no external network references (no http/https URLs in src, href, fetch or import)",
+        "Embeds all 40 facility records in the page",
+        "Plots sites at their real geographic coordinates via projection maths, not as a bare table",
+        "Renders recognisable world land geometry rather than points floating on a blank field",
+        "Colours marks by the three operational statuses (running / maintenance / offline)",
+        "Loads in a browser with no console errors"
+      ]
+    },
+    {
+      "id": 1,
+      "name": "explorable-hierarchy-from-csv",
+      "prompt": "i've got a headcount export at headcount.csv with region / department / team / name columns. can you build me something explorable \u2014 i want to click a region and see the departments under it, then click a department and see the teams, then the actual people. needs to be a plain html file because our intranet strips out anything that loads external scripts",
+      "expected_output": "A single self-contained .html file implementing a drill-down hierarchy over region -> department -> team -> person, where clicking re-roots the view. No external dependencies.",
+      "files": [
+        "data/headcount.csv"
+      ],
+      "assertions": [
+        "Delivers a single .html file with no external script or style URLs",
+        "Embeds all 59 employee records",
+        "Provides navigation across all four levels: region, department, team, person",
+        "Clicking a node changes the view to show that node's children",
+        "Offers a way back up the hierarchy (breadcrumb, back control, or clickable centre)",
+        "Loads in a browser with no console errors"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "palette-all-pairs-scatter",
+      "prompt": "quick sanity check before i ship this \u2014 i'm plotting our 40 facilities as a scatter of capacity vs uptime and colouring each dot by process type. there are 6 process types. i was going to use #2a78d6, #eb6834, #1baf7a, #eda100, #e87ba4, #008300 for them. chart sits on a dark panel, background is #0f1520. is that going to be readable or am i going to get complaints from the accessibility team?",
+      "expected_output": "Correctly identifies that six categorical hues on a scatter must be checked all-pairs (not adjacent), computes the result rather than guessing, reports that this set FAILS on a dark surface, and proposes a concrete fix (reduce to ~3 hues, add a second encoding channel, or facet).",
+      "files": [
+        "data/facilities.csv"
+      ],
+      "assertions": [
+        "States that scatter marks require all-pairs colour comparison, not adjacent-only",
+        "Computes the result with a tool or script rather than asserting it from memory",
+        "Concludes the proposed six-colour set is NOT safe on the #0f1520 surface",
+        "Cites at least one specific failing colour pair with a numeric separation value",
+        "Proposes a concrete remedy (fewer hues, a second encoding channel, or faceting)"
+      ]
+    }
+  ]
+}

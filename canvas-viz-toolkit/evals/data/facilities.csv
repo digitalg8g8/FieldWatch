@@ -1,0 +1,41 @@
+site_id,name,country,lat,lon,status,process_type,capacity_ml_day,uptime_pct,commissioned
+WT001,Thames Valley,United Kingdom,51.45,-0.97,Running,Activated sludge,196.8,60.0,2008
+WT002,Clyde Basin,United Kingdom,55.86,-4.25,Running,UV polish,39.1,79.1,1976
+WT003,Rotterdam Delta,Netherlands,51.92,4.48,Running,Trickling filter,44.7,61.8,2001
+WT004,Rhine Works,Germany,50.94,6.96,Running,UV polish,69.9,67.3,2014
+WT005,Bavaria North,Germany,49.45,11.08,Running,Membrane,282.1,74.5,1988
+WT006,Loire Central,France,47.39,0.69,Running,Activated sludge,147.5,64.0,1981
+WT007,Provence Sud,France,43.53,5.45,Running,UV polish,393.9,65.5,2011
+WT008,Catalonia East,Spain,41.39,2.17,Running,Activated sludge,186.3,80.8,1978
+WT009,Douro Valley,Portugal,41.15,-8.61,Running,UV polish,108.4,86.3,2001
+WT010,Po Plain,Italy,45.07,7.69,Maintenance,Trickling filter,286.0,76.9,1993
+WT011,Vistula North,Poland,54.35,18.65,Running,Activated sludge,339.1,68.2,2010
+WT012,Danube Bend,Hungary,47.5,19.04,Running,Trickling filter,421.6,88.3,1992
+WT013,Bosphorus,Turkiye,41.01,28.98,Running,Membrane,67.3,75.4,2022
+WT014,Nile Delta,Egypt,31.2,29.92,Running,Trickling filter,209.4,98.0,1978
+WT015,Atlas Foothills,Morocco,33.57,-7.59,Maintenance,UV polish,381.3,92.0,1995
+WT016,Lagos Lagoon,Nigeria,6.52,3.38,Running,UV polish,244.4,91.2,1978
+WT017,Rift Highlands,Kenya,-1.29,36.82,Maintenance,Reverse osmosis,233.9,85.6,1977
+WT018,Highveld,South Africa,-26.2,28.05,Running,Reverse osmosis,314.9,99.3,2002
+WT019,Cape Flats,South Africa,-33.92,18.42,Running,Trickling filter,427.1,72.4,2003
+WT020,Gulf Coast East,United States,29.76,-95.37,Running,UV polish,66.8,60.5,2023
+WT021,Great Lakes,United States,41.88,-87.63,Running,Desalination,127.9,74.3,2005
+WT022,Hudson North,United States,42.65,-73.76,Running,Trickling filter,200.0,69.6,1982
+WT023,Sierra West,United States,38.58,-121.49,Maintenance,UV polish,142.3,75.3,1996
+WT024,Cascadia,United States,47.61,-122.33,Running,Trickling filter,460.2,64.3,1985
+WT025,Sonoran,United States,33.45,-112.07,Running,Desalination,121.2,78.2,2011
+WT026,Saint Lawrence,Canada,45.5,-73.57,Running,Reverse osmosis,13.9,75.4,1997
+WT027,Fraser Basin,Canada,49.28,-123.12,Running,Reverse osmosis,458.0,86.7,2006
+WT028,Valle de Mexico,Mexico,19.43,-99.13,Offline,Desalination,328.5,2.2,2023
+WT029,Panama Isthmus,Panama,8.98,-79.52,Offline,Desalination,385.4,15.7,1999
+WT030,Magdalena,Colombia,4.71,-74.07,Running,Trickling filter,308.8,60.6,1978
+WT031,Rimac,Peru,-12.05,-77.04,Offline,Trickling filter,88.0,13.6,1977
+WT032,Maipo,Chile,-33.45,-70.67,Running,UV polish,82.8,62.2,1997
+WT033,Plata Estuary,Argentina,-34.6,-58.38,Running,Membrane,421.2,83.5,1983
+WT034,Tiete,Brazil,-23.55,-46.63,Running,Reverse osmosis,293.9,77.7,1981
+WT035,Ganges Plain,India,25.59,85.14,Maintenance,Trickling filter,236.8,71.0,1983
+WT036,Deccan West,India,18.52,73.86,Running,Reverse osmosis,358.5,77.9,2018
+WT037,Mekong Delta,Vietnam,10.82,106.63,Running,Membrane,108.0,97.6,1997
+WT038,Pearl River,China,23.13,113.26,Running,UV polish,439.8,89.5,1993
+WT039,Kanto Plain,Japan,35.69,139.69,Offline,Membrane,337.8,10.4,1997
+WT040,Murray Basin,Australia,-34.93,138.6,Maintenance,Reverse osmosis,373.3,80.2,2023
