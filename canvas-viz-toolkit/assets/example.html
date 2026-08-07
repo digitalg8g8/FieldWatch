@@ -1,19 +1,20 @@
 <!doctype html>
 <!--
-  canvas-viz-toolkit — a complete working page using all three components.
+  canvas-viz-toolkit — a complete working page using all four components.
 
   Read this before writing your own; it is the fastest way to see how the
   pieces fit together: theme tokens, one shared render loop across two
-  canvases, hit-testing, tooltips, and a buildModel covering every focus case.
+  canvases, zoom/pan via attach({zoomable:true}), the map/orbit splitter, and
+  a buildModel covering every focus case.
 
-  To run it, put canvas-core.js, geomap.js and orbit.js beside this file and
-  generate the land data:
+  To run it, put canvas-core.js, geomap.js, orbit.js and splitter.js beside
+  this file and generate the land data:
 
       python ../scripts/world_geo.py --step 2.0 --out land.json
       python -m http.server 8000      # file:// blocks fetch() in most browsers
 
   For a real single-file deliverable (a published Artifact, an emailed report)
-  inline the three scripts and the land array directly instead of linking them.
+  inline the four scripts and the land array directly instead of linking them.
 
   The records below are illustrative sample data, labelled as such in the UI.
   Replace them with the user's own data — never present invented records as real.
@@ -25,43 +26,73 @@
 <style>
 :root {
   color-scheme: dark;
-  --surface:#0f1520; --ink-1:#eef2f8; --ink-3:#66788f;
+  --surface:#0f1520; --ink-1:#eef2f8; --ink-2:#9fb0c6; --ink-3:#66788f;
   --land:#33475f; --graticule:#172131; --line:#223047; --accent:#f0a23c;
   --ring-1:#3987e5; --ring-2:#d95926; --ring-3:#199e70;
 }
 :root[data-theme="light"] {
   color-scheme: light;
-  --surface:#f5f4ef; --ink-1:#14181f; --ink-3:#78818f;
+  --surface:#f5f4ef; --ink-1:#14181f; --ink-2:#4d5766; --ink-3:#78818f;
   --land:#b9bfb2; --graticule:#dedbd0; --line:#d2cfc3; --accent:#b0700a;
   --ring-1:#2a78d6; --ring-2:#eb6834; --ring-3:#1baf7a;
 }
 body { margin:0; background:#0a0e16; color:var(--ink-1);
        font-family:system-ui,sans-serif; padding:16px; }
 :root[data-theme="light"] body { background:#eceae3; }
-.wrap { position:relative; max-width:1000px; margin:0 0 20px; }
+.toolbar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+.toolbar button { font:inherit; padding:5px 10px; border-radius:3px; border:1px solid var(--line);
+                   background:var(--surface); color:var(--ink-1); cursor:pointer; }
+.toolbar button:hover { border-color:var(--accent); }
+.zoomlbl { font-family:ui-monospace,monospace; font-size:12px; color:var(--ink-2); min-width:34px; text-align:center; }
+#crumbs { font-size:12px; color:var(--ink-2); }
+.note { font-size:12px; color:var(--ink-3); margin:2px 0 12px; }
+
+.row { display:grid; align-items:stretch; gap:0;
+       grid-template-columns: minmax(320px,1fr) 14px minmax(260px, var(--split-w, 440px)); }
+@media (max-width: 860px) { .row { grid-template-columns: minmax(0,1fr); } .handle { display:none; } }
+.handle { grid-column:2; cursor:col-resize; display:flex; align-items:center; justify-content:center; touch-action:none; }
+.handle::before { content:''; width:4px; height:52px; border-radius:2px; background:var(--line); transition:background .15s; }
+.handle:hover::before, .handle:active::before, .handle:focus-visible::before { background:var(--accent); }
+
+.wrap { position:relative; background:var(--surface); border:1px solid var(--line); border-radius:4px;
+        overflow:hidden; margin-bottom:20px; }
 canvas { display:block; width:100%; height:auto; }
 .cv-tip { background:#161d2b; border:1px solid #223047; border-left:2px solid var(--accent);
           padding:7px 10px; font-size:12px; border-radius:3px; max-width:240px; }
-button { margin:4px; }
-#log { font-family:ui-monospace,monospace; font-size:12px; white-space:pre; }
+:root[data-theme="light"] .cv-tip { background:#fbfaf6; border-color:#d2cfc3; color:#14181f; }
+#log { font-family:ui-monospace,monospace; font-size:12px; white-space:pre; color:var(--ink-3); }
 </style>
 </head>
 <body>
-<div>
+<div class="toolbar">
   <button id="theme">Switch theme</button>
-  <button id="back">Orbit: back</button>
+  <span style="width:14px"></span>
+  <span class="zoomlbl">Map</span>
+  <button id="mapZoomOut">&minus;</button><span class="zoomlbl" id="mapZoomLbl">100%</span><button id="mapZoomIn">&plus;</button>
+  <button id="mapZoomReset">Reset</button>
+  <span style="width:14px"></span>
+  <span class="zoomlbl">Orbit</span>
+  <button id="obZoomOut">&minus;</button><span class="zoomlbl" id="obZoomLbl">100%</span><button id="obZoomIn">&plus;</button>
+  <button id="obZoomReset">Reset</button>
+  <button id="back">Back</button>
   <span id="crumbs"></span>
-  <p style="font-size:12px;color:var(--ink-3);margin:6px 0 12px">
-    Sample data for demonstration — not real records.
-  </p>
 </div>
-<div class="wrap"><canvas id="map" width="1200" height="460"></canvas></div>
-<div class="wrap" style="max-width:760px"><canvas id="orbit" width="900" height="700"></canvas></div>
+<p class="note">Sample data for demonstration — not real records. Scroll or drag either canvas once
+  zoomed in; drag the vertical handle between them to rebalance the row.</p>
+
+<div class="row" id="row">
+  <div class="wrap"><canvas id="map" width="1600" height="516"
+       aria-label="Demo world map — zoom with the buttons or scroll wheel, drag to pan once zoomed in."></canvas></div>
+  <div class="handle" id="handle" aria-label="Resize map and orbit panels"></div>
+  <div class="wrap"><canvas id="orbit" width="620" height="620"
+       aria-label="Demo relationship orbit — click a node to re-centre, zoom with the buttons or scroll wheel."></canvas></div>
+</div>
 <div id="log"></div>
 
 <script src="canvas-core.js"></script>
 <script src="geomap.js"></script>
 <script src="orbit.js"></script>
+<script src="splitter.js"></script>
 <script>
 const log = [];
 const say = m => { log.push(m); document.getElementById('log').textContent = log.join('\n'); };
@@ -98,12 +129,16 @@ fetch('land.json').then(r => r.json()).then(land => {
   ];
 
   const mapTip = CanvasViz.createTooltip(mapCanvas.parentElement);
-  mapCanvas.addEventListener('mousemove', e => {
-    const p = gmap.pick(e);
-    mapCanvas.style.cursor = p ? 'pointer' : 'crosshair';
-    p ? mapTip.show(e, '<b>'+p.label+'</b>') : mapTip.hide();
+  const paintMapZoom = () => { document.getElementById('mapZoomLbl').textContent = Math.round(gmap.getZoom()*100) + '%'; };
+  gmap.attach({
+    tooltip: mapTip,
+    zoomable: true,
+    onChange: paintMapZoom,
+    onSelect: p => say(p ? 'map: selected ' + p.label : 'map: clicked empty ocean')
   });
-  mapCanvas.addEventListener('mouseleave', () => mapTip.hide());
+  document.getElementById('mapZoomIn').onclick = () => { gmap.zoomAbout(mapCanvas.width/2, mapCanvas.height/2, 1.25); paintMapZoom(); };
+  document.getElementById('mapZoomOut').onclick = () => { gmap.zoomAbout(mapCanvas.width/2, mapCanvas.height/2, 1/1.25); paintMapZoom(); };
+  document.getElementById('mapZoomReset').onclick = () => { gmap.resetZoom(); paintMapZoom(); };
 
   // ---------- orbit ----------
   const DATA = {
@@ -115,7 +150,7 @@ fetch('land.json').then(r => r.json()).then(land => {
   };
   const orbitCanvas = document.getElementById('orbit');
   const orbit = CanvasViz.createOrbit(orbitCanvas, {
-    rings:[110,205,295],
+    rings:[76,142,202],
     root:{ type:'root', id:null, label:'Network' },
     shapeFor: n => n.type==='site' ? 'square' : null,
     buildModel: function (focus) {
@@ -162,13 +197,28 @@ fetch('land.json').then(r => r.json()).then(land => {
     }
   });
   const orbitTip = CanvasViz.createTooltip(orbitCanvas.parentElement);
-  orbit.attach({ tooltip: orbitTip });
+  const paintOrbitZoom = () => { document.getElementById('obZoomLbl').textContent = Math.round(orbit.getZoom()*100) + '%'; };
+  orbit.attach({ tooltip: orbitTip, zoomable: true, onChange: paintOrbitZoom });
   orbit.rebuild();
   document.getElementById('crumbs').textContent = 'Network';
+  document.getElementById('obZoomIn').onclick = () => { orbit.zoomAbout(orbitCanvas.width/2, orbitCanvas.height/2, 1.25); paintOrbitZoom(); };
+  document.getElementById('obZoomOut').onclick = () => { orbit.zoomAbout(orbitCanvas.width/2, orbitCanvas.height/2, 1/1.25); paintOrbitZoom(); };
+  document.getElementById('obZoomReset').onclick = () => { orbit.resetZoom(); paintOrbitZoom(); };
+  document.getElementById('back').onclick = () => orbit.back();
 
+  // ---------- splitter between them ----------
+  CanvasViz.createSplitter(document.getElementById('handle'), {
+    container: document.getElementById('row'),
+    property: '--split-w',
+    default: 440, min: 260, maxMargin: 320,
+    invert: true,          // the sized (orbit) column sits on the RIGHT of the handle
+    storageKey: 'cvtk-example-split'
+  });
+
+  // ---------- one shared render loop across both canvases ----------
   const loop = CanvasViz.createLoop([
     { draw: () => gmap.draw({ points: points, arcs: arcs }) },       // always animates (pulse)
-    { draw: orbit.draw, isDirty: orbit.isDirty }                      // idles
+    { draw: orbit.draw, isDirty: orbit.isDirty }                      // idles once settled
   ]);
   loop.start();
 
@@ -177,10 +227,9 @@ fetch('land.json').then(r => r.json()).then(land => {
     const cur = document.documentElement.getAttribute('data-theme');
     document.documentElement.setAttribute('data-theme', cur === 'light' ? 'dark' : 'light');
   };
-  document.getElementById('back').onclick = () => orbit.back();
 
   window.__H = { gmap, orbit, points, arcs, land, loop };
-  say('harness ready: ' + land.length/2 + ' land dots, ' + points.length + ' points');
+  say('example ready: ' + land.length/2 + ' land dots, ' + points.length + ' map points');
 });
 </script>
 </body>

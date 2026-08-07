@@ -19,6 +19,13 @@
  * four-hue sets generally fail all-pairs CVD separation — check yours with
  * scripts/validate_palette.py --pairs all before assuming otherwise. Depth
  * comes from re-rooting instead of from more rings.
+ *
+ * Zoom and pan (opt-in — call zoomAbout()/setPan() or wire attach({zoomable:
+ * true})) exist for the same reason the map's do: once a focus has enough
+ * children to crowd the outer ring, there is no other way to reach them.
+ * Panning here uses a loose leash rather than the map's strict "must cover
+ * the canvas" clamp — there is no world to keep covered, just a diagram the
+ * reader can drag too far and pull back.
  */
 (function (NS) {
   'use strict';
@@ -49,6 +56,8 @@
    *   shapeFor(node) -> 'hex' | 'square' | 'diamond' | 'dot'
    *       Optional. Lets record type read as form, so type never depends on
    *       colour. Default: hexagons on ring 1, dots further out.
+   *
+   *   zoomMin/zoomMax  default 0.45 / 4 — the range wheel/keyboard/buttons clamp to.
    */
   NS.createOrbit = function (canvas, options) {
     const opt = Object.assign({
@@ -61,6 +70,7 @@
       },
       duration: 820,
       emptyText: 'No linked records in the current scope',
+      zoomMin: 0.45, zoomMax: 4,
       buildModel: null,
       shapeFor: null,
       onFocus: null
@@ -75,8 +85,47 @@
       focus: opt.root, trail: [opt.root],
       layout: null, hits: [], hover: null, dirty: true,
       live: new Map(), prev: new Map(),
-      t: 1, tStart: 0, rotFrom: 0, rot: 0
+      t: 1, tStart: 0, rotFrom: 0, rot: 0,
+      zoom: 1, panX: 0, panY: 0
     };
+
+    // Everything is drawn about this point rather than the raw canvas centre,
+    // so zoom and pan fall out of the existing polar maths untouched.
+    const cx = () => CX + S.panX;
+    const cy = () => CY + S.panY;
+    // Marks scale with zoom but not linearly — at 4x, linear scaling turns
+    // dots into blobs that swallow their neighbours; at 0.45x they vanish.
+    const markScale = () => Math.max(0.7, Math.min(1.9, Math.pow(S.zoom, 0.6)));
+
+    function clampPan() {
+      const lim = Math.max(canvas.width, canvas.height) * 0.75 * S.zoom;
+      S.panX = Math.max(-lim, Math.min(lim, S.panX));
+      S.panY = Math.max(-lim, Math.min(lim, S.panY));
+    }
+
+    /* Zoom about a fixed screen point (the cursor, or the canvas centre for
+       buttons/keyboard) so whatever you were looking at stays put. Zooming
+       about the origin instead makes the thing under the pointer slide away. */
+    function zoomAbout(px, py, factor) {
+      const next = Math.max(opt.zoomMin, Math.min(opt.zoomMax, S.zoom * factor));
+      if (next === S.zoom) return;
+      const wx = (px - cx()) / S.zoom, wy = (py - cy()) / S.zoom;
+      S.zoom = next;
+      S.panX = px - CX - wx * S.zoom;
+      S.panY = py - CY - wy * S.zoom;
+      clampPan();
+      // Positions are cached in screen space for the re-root transition; a
+      // zoom invalidates them, so drop the cache rather than animate from
+      // stale coordinates.
+      S.prev = new Map();
+      S.dirty = true;
+    }
+    function resetZoom() {
+      S.zoom = 1; S.panX = 0; S.panY = 0;
+      S.prev = new Map();
+      S.dirty = true;
+    }
+    function setPan(x, y) { S.panX = x; S.panY = y; clampPan(); S.prev = new Map(); S.dirty = true; }
 
     function allocate(list, a0, a1, ring, parentKey, out) {
       const total = list.reduce((s, n) => s + leaves(n), 0) || 1;
@@ -184,16 +233,17 @@
       ctx.save();
       ctx.font = '600 12px ui-monospace, Consolas, monospace';
       ctx.textAlign = 'center';
-      opt.rings.forEach(function (rr, i) {
+      opt.rings.forEach(function (rr0, i) {
         if (!used.has(i)) return;
+        const rr = rr0 * S.zoom;
         ctx.strokeStyle = tok('graticule');
         ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.arc(CX, CY, rr, 0, TAU); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx(), cy(), rr, 0, TAU); ctx.stroke();
         const lbl = L.ringLabels[i];
         if (!lbl) return;
-        const y = CY - rr + (i === 0 ? 22 : -11);
+        const y = cy() - rr + (i === 0 ? 22 : -11);
         ctx.globalAlpha = 0.9;
-        NS.haloText(ctx, lbl.toUpperCase().split('').join(' '), CX, y, ringTok(i), tok('surface'));
+        NS.haloText(ctx, lbl.toUpperCase().split('').join(' '), cx(), y, ringTok(i), tok('surface'));
         ctx.globalAlpha = 1;
       });
       ctx.restore();
@@ -203,10 +253,10 @@
       // motion sane while the global rotation is also animating.
       const pos = new Map();
       for (const n of L.nodes) {
-        const rr = opt.rings[n.ring], ang = n.angle + S.rot;
-        const tx = CX + Math.cos(ang) * rr, ty = CY + Math.sin(ang) * rr;
+        const rr = opt.rings[n.ring] * S.zoom, ang = n.angle + S.rot;
+        const tx = cx() + Math.cos(ang) * rr, ty = cy() + Math.sin(ang) * rr;
         const p = S.prev.get(n.key);
-        const sx = p ? p.x : CX, sy = p ? p.y : CY;
+        const sx = p ? p.x : cx(), sy = p ? p.y : cy();
         pos.set(n.key, { x: sx + (tx - sx) * e, y: sy + (ty - sy) * e });
       }
 
@@ -215,7 +265,7 @@
       ctx.lineWidth = 1;
       for (const n of L.nodes) {
         const p = pos.get(n.key);
-        const q = n.parentKey ? pos.get(n.parentKey) : { x: CX, y: CY };
+        const q = n.parentKey ? pos.get(n.parentKey) : { x: cx(), y: cy() };
         if (!p || !q) continue;
         const hot = S.hover && (S.hover.key === n.key || S.hover.key === n.parentKey);
         ctx.strokeStyle = ringTok(n.ring);
@@ -237,7 +287,7 @@
       S.hits = [];
       for (const n of L.nodes) {
         const p = pos.get(n.key);
-        const base = n.ring === 0 ? 9 : n.ring === 1 ? 5.4 : 3.1;
+        const base = (n.ring === 0 ? 9 : n.ring === 1 ? 5.4 : 3.1) * markScale();
         const hot = S.hover && S.hover.key === n.key;
         const r = hot ? base + 2.5 : base;
 
@@ -266,7 +316,7 @@
         ctx.globalAlpha = 1;
 
         if (n.ring === 0 && e > 0.55) {
-          const dx = p.x - CX, dy = p.y - CY, d = Math.hypot(dx, dy) || 1;
+          const dx = p.x - cx(), dy = p.y - cy(), d = Math.hypot(dx, dy) || 1;
           const ux = dx / d, uy = dy / d;
           const lr = r + 11 + (push.get(n.key) || 0);
           const lx = p.x + ux * lr, ly = p.y + uy * lr;
@@ -288,8 +338,8 @@
         const p = pos.get(S.hover.key);
         if (p) {
           ctx.font = '600 12px ui-monospace, Consolas, monospace';
-          ctx.textAlign = p.x < CX ? 'right' : 'left';
-          NS.haloText(ctx, S.hover.label, p.x + (p.x < CX ? -10 : 10), p.y + 4,
+          ctx.textAlign = p.x < cx() ? 'right' : 'left';
+          NS.haloText(ctx, S.hover.label, p.x + (p.x < cx() ? -10 : 10), p.y + 4,
             tok('ink'), tok('surface'), 4);
         }
       }
@@ -297,34 +347,34 @@
       // The centre bloom is a dark-mode device; on a light surface a low-alpha
       // warm gradient just turns to mud.
       const dark = NS.isDark();
-      const gr = dark ? 62 : 26;
-      const g = ctx.createRadialGradient(CX, CY, 2, CX, CY, gr);
+      const gr = (dark ? 62 : 26) * markScale();
+      const g = ctx.createRadialGradient(cx(), cy(), 2, cx(), cy(), gr);
       g.addColorStop(0, tok('accent'));
       g.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.save();
       ctx.globalAlpha = dark ? 0.28 : 0.10;
       ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(CX, CY, gr, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx(), cy(), gr, 0, TAU); ctx.fill();
       ctx.restore();
 
       ctx.fillStyle = tok('accent');
       ctx.strokeStyle = tok('surface');
       ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(CX, CY, 13, 0, TAU); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx(), cy(), 13 * markScale(), 0, TAU); ctx.fill(); ctx.stroke();
 
       ctx.textAlign = 'center';
       ctx.fillStyle = tok('ink');
       ctx.font = '600 15px ui-monospace, Consolas, monospace';
       const cl = String(L.center.label || '');
-      ctx.fillText((cl.length > 28 ? cl.slice(0, 27) + '…' : cl).toUpperCase(), CX, CY + 38);
+      ctx.fillText((cl.length > 28 ? cl.slice(0, 27) + '…' : cl).toUpperCase(), cx(), cy() + 38);
       ctx.fillStyle = tok('muted');
       ctx.font = '11px ui-monospace, Consolas, monospace';
       const cs = String(L.center.sub || '');
-      ctx.fillText(cs.length > 44 ? cs.slice(0, 43) + '…' : cs, CX, CY + 55);
+      ctx.fillText(cs.length > 44 ? cs.slice(0, 43) + '…' : cs, cx(), cy() + 55);
 
       if (!L.nodes.length) {
         ctx.font = '12px ui-monospace, Consolas, monospace';
-        ctx.fillText(opt.emptyText, CX, CY + 84);
+        ctx.fillText(opt.emptyText, cx(), cy() + 84);
       }
 
       if (S.t >= 1) S.dirty = false;
@@ -333,7 +383,7 @@
     function at(evt) {
       const p = NS.eventPoint(canvas, evt);
       const h = NS.pickNearest(S.hits, p.x, p.y);
-      return { node: h ? h.node : null, atCentre: Math.hypot(p.x - CX, p.y - CY) < 30 };
+      return { node: h ? h.node : null, atCentre: Math.hypot(p.x - cx(), p.y - cy()) < 30 * markScale() };
     }
 
     const api = {
@@ -343,6 +393,8 @@
       getFocus: () => S.focus,
       getTrail: () => S.trail.slice(),
       getLayout: () => S.layout,
+      zoomAbout: zoomAbout, resetZoom: resetZoom, setPan: setPan,
+      getZoom: () => S.zoom,
       /* The loop uses these to idle. The orbit has no ambient animation, so
          once a transition lands it should cost nothing until something moves. */
       isDirty: () => S.dirty || S.t < 1,
@@ -352,13 +404,56 @@
         return S.hover;
       },
       /* Wire pointer handling in one call. Pass a tooltip from
-         CanvasViz.createTooltip to get hover text for free. */
+         CanvasViz.createTooltip to get hover text for free. Pass
+         zoomable:true to also wire wheel-zoom, drag-to-pan and +/-/0 keyboard
+         shortcuts — left off by default so a plain orbit doesn't hijack page
+         scroll or need a tabindex it doesn't use. */
       attach: function (handlers) {
         const h = handlers || {};
+        const DRAG_SLOP = 4;
+        let dragging = false, dragMoved = false, dragFrom = null, panFrom = null;
+
+        if (h.zoomable) {
+          canvas.setAttribute('tabindex', '0');
+          canvas.addEventListener('mousedown', function (evt) {
+            if (evt.button !== 0) return;
+            dragging = true; dragMoved = false;
+            dragFrom = NS.eventPoint(canvas, evt);
+            panFrom = { x: S.panX, y: S.panY };
+          });
+          addEventListener('mouseup', function () { dragging = false; });
+          canvas.addEventListener('wheel', function (evt) {
+            evt.preventDefault();
+            const p = NS.eventPoint(canvas, evt);
+            zoomAbout(p.x, p.y, evt.deltaY < 0 ? 1.12 : 1 / 1.12);
+            if (h.onChange) h.onChange();
+          }, { passive: false });
+          canvas.addEventListener('keydown', function (evt) {
+            if (evt.key === '+' || evt.key === '=') { evt.preventDefault(); zoomAbout(CX, CY, 1.25); h.onChange && h.onChange(); }
+            else if (evt.key === '-' || evt.key === '_') { evt.preventDefault(); zoomAbout(CX, CY, 1 / 1.25); h.onChange && h.onChange(); }
+            else if (evt.key === '0') { evt.preventDefault(); resetZoom(); h.onChange && h.onChange(); }
+          });
+        }
+
         canvas.addEventListener('mousemove', function (evt) {
+          if (dragging) {
+            const p = NS.eventPoint(canvas, evt);
+            const dx = p.x - dragFrom.x, dy = p.y - dragFrom.y;
+            if (dragMoved || Math.hypot(dx, dy) > DRAG_SLOP) {
+              dragMoved = true;
+              S.panX = panFrom.x + dx; S.panY = panFrom.y + dy;
+              clampPan();
+              S.prev = new Map();      // screen-space cache is invalid once panned
+              S.dirty = true;
+              canvas.style.cursor = 'grabbing';
+              if (h.tooltip) h.tooltip.hide();
+              return;
+            }
+          }
           const r = at(evt);
           api.setHover(r.node);
-          canvas.style.cursor = (r.node || (r.atCentre && S.trail.length > 1)) ? 'pointer' : 'default';
+          canvas.style.cursor = (r.node || (r.atCentre && S.trail.length > 1)) ? 'pointer'
+            : (h.zoomable ? 'grab' : 'default');
           if (h.tooltip) {
             if (r.node) h.tooltip.show(evt, r.node.tip || NS.escapeHtml(r.node.label));
             else h.tooltip.hide();
@@ -370,6 +465,7 @@
           if (h.tooltip) h.tooltip.hide();
         });
         canvas.addEventListener('click', function (evt) {
+          if (dragMoved) { dragMoved = false; return; }   // that was a pan, not a pick
           const r = at(evt);
           if (r.node && r.node.ref) {
             setFocus(r.node.ref, r.node.label);

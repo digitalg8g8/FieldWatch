@@ -15,14 +15,20 @@ Everything here renders from plain arrays of numbers onto a `<canvas>`.
 
 | Component | What it does |
 |---|---|
-| `assets/geomap.js` | World map — land dot matrix, graticule, glyph markers, pulsing live marks, great-circle route arcs, antimeridian handling |
-| `assets/orbit.js` | Re-rootable radial hierarchy explorer: click any node to make it the centre and re-derive the rings around it |
+| `assets/geomap.js` | World map — land dot matrix, graticule, glyph markers, pulsing live marks, great-circle route arcs, antimeridian handling, opt-in zoom/pan |
+| `assets/orbit.js` | Re-rootable radial hierarchy explorer: click any node to make it the centre and re-derive the rings around it. Its own opt-in zoom/pan |
+| `assets/splitter.js` | A draggable divider that resizes two panels against each other via one CSS custom property — pairs naturally with the map + orbit sitting side by side |
 | `assets/canvas-core.js` | Shared plumbing — theme-aware colour reads, nearest-hit picking, an idling render loop, tooltips, halo text |
-| `assets/example.html` | A complete working page using all three. Read this first |
+| `assets/example.html` | A complete working page using all four. Read this first |
 | `scripts/world_geo.py` | Generates the land geometry (~6.5k dots, ~60KB) plus great-circle paths. No dependencies |
 | `scripts/validate_palette.py` | Proves a palette is colourblind-safe. Categorical, ordinal and diverging modes. Standard library only |
 
-Three reference docs in `references/` go deeper on each.
+Four reference docs in `references/` go deeper on each.
+
+**Want to see it as a real, complete app before wiring your own?**
+[`examples/field-watch-dashboard/`](examples/field-watch-dashboard/) is a full
+situational-awareness dashboard built from these components — open
+`dashboard.html` directly, no build step. Synthetic data throughout.
 
 ## Install
 
@@ -88,6 +94,17 @@ The components are verified working in a browser: projection round-trips,
 hit-testing, antimeridian splitting, orbit drill-down, and an idle render loop
 that costs zero draws when nothing changes. `validate_palette.py` reproduces its
 reference implementation's published figures exactly.
+
+Zoom/pan on both the map and the orbit are verified the same way, not just
+smoke-tested: the zoom-about-cursor invariant (whatever's under the pointer
+stays under the pointer) measures exact — `0.0000px` drift — confirmed via the
+components' own public API rather than by eyeballing a screenshot. Drag-to-pan
+was verified through genuinely dispatched DOM events landing on the actual
+listener-owning element (canvas, not `window` — an easy thing to get backwards
+in a test and have it silently prove nothing), with the resulting screen
+position checked against the CSS-to-backing-store scale factor rather than just
+"no error was thrown." The splitter's `invert` handling and its persistence to
+`localStorage` are verified the same way.
 
 The evaluation suite in `evals/` is **incomplete** — the with-skill/without-skill
 comparison runs were cut short and no eval has both sides finished, so there is

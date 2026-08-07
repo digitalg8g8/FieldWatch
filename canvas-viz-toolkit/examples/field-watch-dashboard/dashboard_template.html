@@ -1,0 +1,1949 @@
+<title>Field Watch — Global Sales Force Situational Awareness</title>
+<style>
+/* ============================================================ tokens */
+:root {
+  color-scheme: dark;
+  --plane:      #0a0e16;
+  --surface:    #0f1520;
+  --raised:     #161d2b;
+  --sunk:       #0c111a;
+  --line:       #223047;
+  --line-soft:  #19222f;
+  --ink-1:      #eef2f8;
+  --ink-2:      #9fb0c6;
+  --ink-3:      #66788f;
+  --accent:     #f0a23c;
+  --accent-ink: #1a1206;
+  --accent-dim: #c47f10;
+
+  --map-live:   #c47f10;
+  --map-out:    #3987e5;
+  --map-home:   #199e70;
+  --land:       #33475f;
+  --graticule:  #172131;
+  --ring-1:     #3987e5;
+  --ring-2:     #d95926;
+  --ring-3:     #199e70;
+
+  --stage-1:    #1c5cab;
+  --stage-2:    #3987e5;
+  --stage-3:    #86b6ef;
+  --stage-x:    #8a8d94;
+
+  --atm-1:      #6da7ec;
+  --atm-2:      #2f7ad2;
+  --atm-3:      #6a6e77;
+  --atm-4:      #c25248;
+  --atm-5:      #ec6a6a;
+
+
+  --good: #0ca30c; --warn: #fab219; --serious: #ec835a; --critical: #d03b3b;
+
+  --seq-0: #0f2137; --seq-1: #163a63; --seq-2: #1c5cab; --seq-3: #2f7ad2;
+  --seq-4: #5598e7; --seq-5: #86b6ef;
+
+  --font-mono: ui-monospace, "Cascadia Mono", "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --r: 3px;
+}
+:root[data-theme="light"], :root:where(:not([data-theme="dark"])) { }
+@media (prefers-color-scheme: light) {
+  :root:where(:not([data-theme="dark"])) {
+    color-scheme: light;
+    --plane: #eceae3; --surface: #f5f4ef; --raised: #fbfaf6; --sunk: #e6e4db;
+    --line: #d2cfc3; --line-soft: #e3e0d6;
+    --ink-1: #14181f; --ink-2: #4d5766; --ink-3: #78818f;
+    --accent: #b0700a; --accent-ink: #fff6e6; --accent-dim: #b0700a;
+    --map-live: #b0700a; --map-out: #2a78d6; --map-home: #1baf7a;
+    --land: #b9bfb2; --graticule: #dedbd0;
+    --ring-1: #2a78d6; --ring-2: #eb6834; --ring-3: #1baf7a;
+    --stage-1: #6da7ec; --stage-2: #2a78d6; --stage-3: #184f95; --stage-x: #8b8a84;
+    --atm-1: #184f95; --atm-2: #3987e5; --atm-3: #a3a199; --atm-4: #e07158; --atm-5: #a82824;
+    --seq-0: #e2e8f2; --seq-1: #c3d8f4; --seq-2: #9ec5f4; --seq-3: #6da7ec;
+    --seq-4: #2a78d6; --seq-5: #184f95;
+  }
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --plane: #eceae3; --surface: #f5f4ef; --raised: #fbfaf6; --sunk: #e6e4db;
+  --line: #d2cfc3; --line-soft: #e3e0d6;
+  --ink-1: #14181f; --ink-2: #4d5766; --ink-3: #78818f;
+  --accent: #b0700a; --accent-ink: #fff6e6; --accent-dim: #b0700a;
+  --map-live: #b0700a; --map-out: #2a78d6; --map-home: #1baf7a;
+  --stage-1: #6da7ec; --stage-2: #2a78d6; --stage-3: #184f95; --stage-x: #8b8a84;
+  --atm-1: #184f95; --atm-2: #3987e5; --atm-3: #a3a199; --atm-4: #e07158; --atm-5: #a82824;
+  --seq-0: #e2e8f2; --seq-1: #c3d8f4; --seq-2: #9ec5f4; --seq-3: #6da7ec;
+  --seq-4: #2a78d6; --seq-5: #184f95;
+}
+
+/* ============================================================ base */
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--plane); color: var(--ink-1);
+  font-family: var(--font-sans); font-size: 14px; line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.console { max-width: 2080px; margin: 0 auto; padding: 14px 18px 48px; display: flex; flex-direction: column; gap: 10px; }
+h1, h2, h3 { margin: 0; font-weight: 600; text-wrap: balance; }
+button, select, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r); }
+
+.eyebrow {
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: .16em;
+  text-transform: uppercase; color: var(--ink-3); font-weight: 600;
+}
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* ============================================================ top rail */
+.rail {
+  display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+  padding: 7px 14px; background: var(--surface);
+  border: 1px solid var(--line); border-radius: var(--r);
+}
+.brand { display: flex; align-items: baseline; gap: 10px; }
+.brand h1 { font-family: var(--font-mono); font-size: 15px; letter-spacing: .1em; text-transform: uppercase; }
+.brand .tick { color: var(--accent); }
+.rail .spacer { flex: 1 1 auto; }
+.rail-stat { display: flex; flex-direction: column; gap: 1px; }
+.rail-stat b { font-family: var(--font-mono); font-size: 12.5px; font-variant-numeric: tabular-nums; font-weight: 600; }
+/* Stays right-aligned whether it shares the rail's line or wraps below it. */
+#themeToggle { margin-left: auto; }
+
+/* ============================================================ filters */
+.filters {
+  display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end;
+  padding: 7px 14px; background: var(--surface);
+  border: 1px solid var(--line); border-radius: var(--r);
+}
+.field { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.field > label { font-family: var(--font-mono); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
+.field select, .field input {
+  background: var(--sunk); border: 1px solid var(--line); border-radius: var(--r);
+  padding: 4px 8px; min-width: 140px; font-size: 12.5px;
+}
+.field input { min-width: 210px; }
+.filters .spacer { flex: 1 1 auto; }
+.btn {
+  background: var(--sunk); border: 1px solid var(--line); border-radius: var(--r);
+  padding: 6px 12px; cursor: pointer; font-family: var(--font-mono);
+  font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2);
+}
+.btn:hover { border-color: var(--accent); color: var(--ink-1); }
+.btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+
+/* ============================================================ panels */
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); display: flex; flex-direction: column; min-width: 0; }
+.panel > header {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 10px 14px; border-bottom: 1px solid var(--line-soft);
+}
+.panel > header h2 { font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2); }
+.panel > header .spacer { flex: 1 1 auto; }
+.panel-body { padding: 14px; min-width: 0; }
+
+.grid-a {
+  display: grid; align-items: stretch;
+  grid-template-columns: minmax(320px, 1fr) 14px minmax(320px, var(--orbit-w, 580px));
+  gap: 0;
+}
+.orbit-splitter {
+  grid-column: 2; cursor: col-resize; display: flex; align-items: center; justify-content: center;
+  touch-action: none;
+}
+.orbit-splitter::before {
+  content: ''; width: 4px; height: 52px; border-radius: 2px;
+  background: var(--line); transition: background .15s;
+}
+.orbit-splitter:hover::before, .orbit-splitter:active::before, .orbit-splitter:focus-visible::before {
+  background: var(--accent);
+}
+.grid-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.grid-intel { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 14px; }
+@media (max-width: 1180px) {
+  .grid-a, .grid-intel { grid-template-columns: minmax(0, 1fr); }
+  .orbit-splitter { display: none; }
+}
+
+/* ============================================================ map */
+.map-wrap { position: relative; background: var(--sunk); border-radius: var(--r); overflow: hidden; flex: 0 0 auto; }
+.map-panel-body {
+  display: flex; flex-direction: column; gap: 10px;
+  flex: 1 1 auto; min-height: 0;
+}
+.map-timeline {
+  flex: 1 1 auto; min-height: 130px; max-height: 280px;
+  display: flex; flex-direction: column; min-width: 0;
+}
+.map-timeline-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-bottom: 6px; }
+#mapTimelineChart { flex: 1 1 auto; min-height: 0; }
+#mapTimelineChart svg { height: 100%; }
+#map { display: block; width: 100%; height: auto; cursor: grab; }
+.map-tip {
+  position: absolute; pointer-events: none; opacity: 0; transition: opacity .12s;
+  background: var(--raised); border: 1px solid var(--line); border-left: 2px solid var(--accent);
+  border-radius: var(--r); padding: 8px 10px; font-size: 12px; max-width: 260px;
+  box-shadow: 0 6px 24px rgba(0,0,0,.45); z-index: 5;
+}
+.map-tip.on { opacity: 1; }
+.map-tip b { display: block; font-family: var(--font-mono); font-size: 12px; }
+.map-tip span { color: var(--ink-2); }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; padding: 10px 14px 0; }
+.legend .item { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--ink-2); }
+.legend .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.legend .dot.ring { background: transparent; border: 2px solid currentColor; }
+
+/* ============================================================ orbit */
+/* Full-bleed the orbit would stand ~870px tall; cap it so it carries about the
+   same visual weight as the map above it. */
+.orbit-wrap {
+  position: relative; background: var(--sunk); border-radius: var(--r);
+  overflow: hidden;
+}
+#orbit { display: block; width: 100%; height: auto; }
+.orbit-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 14px 0; }
+.crumb {
+  display: inline-flex; align-items: center; background: none; border: 0; cursor: pointer;
+  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--ink-3); padding: 3px 6px; border-radius: var(--r);
+}
+.crumb:hover { color: var(--ink-1); background: var(--raised); }
+.crumb[aria-current="true"] { color: var(--accent); font-weight: 600; }
+.crumb-sep { color: var(--ink-3); opacity: .45; font-size: 10px; }
+.hidden { display: none !important; }
+
+/* ============================================================ roster */
+.roster { overflow-y: auto; max-height: 428px; }
+.roster-row {
+  display: grid; grid-template-columns: 26px minmax(0,1fr) auto; gap: 9px; align-items: center;
+  width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line-soft);
+  padding: 8px 14px; cursor: pointer;
+}
+.roster-row:hover { background: var(--raised); }
+.roster-row[aria-current="true"] { background: var(--raised); box-shadow: inset 2px 0 0 var(--accent); }
+.roster-row .av {
+  width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+  font-family: var(--font-mono); font-size: 9.5px; font-weight: 700; letter-spacing: .02em;
+  border: 1.5px solid currentColor;
+}
+.roster-row .nm { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.roster-row .lo { font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.roster-row .rt { font-family: var(--font-mono); font-size: 10px; color: var(--ink-3); text-align: right; white-space: nowrap; }
+
+/* rep detail card */
+.repcard { padding: 14px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
+.repcard .hd { display: flex; align-items: center; gap: 10px; }
+.repcard .hd .av { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-mono); font-weight: 700; font-size: 12px; border: 2px solid currentColor; }
+.kv { display: grid; grid-template-columns: 92px minmax(0,1fr); gap: 3px 10px; font-size: 12.5px; }
+.kv dt { color: var(--ink-3); font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; padding-top: 2px; }
+.kv dd { margin: 0; }
+.meter { height: 6px; background: var(--sunk); border-radius: 99px; overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--map-out); border-radius: 99px; }
+
+/* ============================================================ pills */
+.pill {
+  display: inline-flex; align-items: center; gap: 5px; padding: 1px 7px; border-radius: 99px;
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: .05em; text-transform: uppercase;
+  border: 1px solid currentColor; white-space: nowrap;
+}
+.pill .sw { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
+.st-Prospect { color: var(--stage-1); } .st-Developmental { color: var(--stage-2); }
+.st-Active { color: var(--stage-3); } .st-Former { color: var(--stage-x); }
+.at-Enthusiastic { color: var(--atm-1); } .at-Receptive { color: var(--atm-2); }
+.at-Neutral { color: var(--atm-3); } .at-Guarded { color: var(--atm-4); }
+.at-Adversarial { color: var(--atm-5); }
+.hl-Healthy { color: var(--good); } .hl-Watch { color: var(--warn); } .hl-At.Risk { color: var(--critical); }
+
+/* ============================================================ charts */
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart .cap { font-size: 11.5px; color: var(--ink-3); margin-bottom: 10px; }
+.ax { font-family: var(--font-mono); font-size: 9.5px; fill: var(--ink-3); }
+.vl { font-family: var(--font-mono); font-size: 10.5px; fill: var(--ink-2); font-variant-numeric: tabular-nums; }
+.vl.em { fill: var(--ink-1); font-weight: 600; }
+.hit { fill: transparent; cursor: pointer; }
+.tt {
+  position: fixed; pointer-events: none; opacity: 0; transition: opacity .1s; z-index: 40;
+  background: var(--raised); border: 1px solid var(--line); border-left: 2px solid var(--accent);
+  border-radius: var(--r); padding: 7px 10px; font-size: 12px; box-shadow: 0 8px 28px rgba(0,0,0,.5);
+}
+.tt.on { opacity: 1; }
+.tt b { font-family: var(--font-mono); }
+
+/* attention list */
+.attn { display: flex; flex-direction: column; }
+.attn-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--line-soft); font-size: 12.5px; }
+.attn-row:last-child { border-bottom: 0; }
+.attn-row .why { font-size: 11px; color: var(--ink-3); }
+
+/* ============================================================ intel */
+.sigbar { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 14px; border-bottom: 1px solid var(--line-soft); }
+.sigchip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 99px;
+  border: 1px solid var(--line); background: var(--sunk); cursor: pointer;
+  font-size: 11.5px; color: var(--ink-2);
+}
+.sigchip:hover { border-color: var(--accent); color: var(--ink-1); }
+.sigchip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.sigchip .n { font-family: var(--font-mono); font-size: 10.5px; font-variant-numeric: tabular-nums; opacity: .8; }
+
+.mlist { overflow-y: auto; max-height: 560px; }
+.mrow {
+  width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line-soft);
+  padding: 10px 14px; cursor: pointer; display: flex; flex-direction: column; gap: 5px;
+}
+.mrow:hover { background: var(--raised); }
+.mrow[aria-current="true"] { background: var(--raised); box-shadow: inset 2px 0 0 var(--accent); }
+.mrow .l1 { display: flex; align-items: baseline; gap: 8px; }
+.mrow .l1 .d { font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-3); }
+.mrow .l1 .a { font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mrow .l2 { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.mrow .l3 { font-size: 11.5px; color: var(--ink-3); }
+
+.reader { display: flex; flex-direction: column; min-height: 0; }
+.reader-body { padding: 16px 18px; overflow-y: auto; max-height: 620px; }
+.reader h3 { font-size: 17px; margin-bottom: 3px; }
+.reader .meta { font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); margin-bottom: 12px; }
+.extract { background: var(--sunk); border: 1px solid var(--line-soft); border-radius: var(--r); padding: 12px 14px; margin-bottom: 16px; display: flex; flex-direction: column; gap: 10px; }
+.extract .lbl { font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 4px; }
+.extract p { margin: 0; font-size: 13px; }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.chip { font-size: 11px; padding: 2px 8px; border-radius: 99px; background: var(--raised); border: 1px solid var(--line); color: var(--ink-2); }
+.chip.sig { border-color: var(--accent-dim); color: var(--accent); }
+.next { border-left: 2px solid var(--accent); padding-left: 10px; }
+
+.turn { display: grid; grid-template-columns: 132px minmax(0,1fr); gap: 14px; padding: 7px 0; }
+.turn .who { font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); text-align: right; padding-top: 2px; }
+.turn.rep .who { color: var(--accent); }
+.turn .said { font-size: 14px; line-height: 1.62; max-width: 68ch; }
+.turn.rep .said { color: var(--ink-1); }
+.turn:not(.rep) .said { color: var(--ink-2); }
+@media (max-width: 620px) {
+  .turn { grid-template-columns: minmax(0,1fr); gap: 2px; }
+  .turn .who { text-align: left; }
+}
+.tr-head { display: flex; align-items: center; gap: 10px; margin: 18px 0 6px; }
+.tr-head .rule { flex: 1 1 auto; height: 1px; background: var(--line-soft); }
+
+.empty { padding: 40px 18px; text-align: center; color: var(--ink-3); font-size: 13px; }
+.scroll-x { overflow-x: auto; }
+@media (prefers-reduced-motion: reduce) { * { animation-duration: .001ms !important; transition-duration: .001ms !important; } }
+</style>
+
+<div class="console">
+
+  <header class="rail">
+    <div class="brand">
+      <h1>Field<span class="tick">/</span>Watch</h1>
+      <span class="eyebrow">Global Sales Force — Situational Awareness</span>
+    </div>
+    <div class="spacer"></div>
+    <div class="rail-stat"><span class="eyebrow">Snapshot</span><b id="railSnap">—</b></div>
+    <div class="rail-stat"><span class="eyebrow">Console clock</span><b id="railClock">—:—:—</b></div>
+    <div class="rail-stat"><span class="eyebrow">In view</span><b id="railScope">—</b></div>
+    <button class="btn" id="themeToggle" type="button" aria-label="Switch colour theme">—</button>
+  </header>
+
+  <section class="filters" aria-label="Global filters">
+    <div class="field"><label for="fIndustry">Industry</label><select id="fIndustry"></select></div>
+    <div class="field"><label for="fRegion">Region</label><select id="fRegion"></select></div>
+    <div class="field"><label for="fStage">Account stage</label><select id="fStage"></select></div>
+    <div class="field"><label for="fAtmo">Atmosphere</label><select id="fAtmo"></select></div>
+    <div class="field"><label for="fWindow">Window</label><select id="fWindow"></select></div>
+    <div class="field"><label for="fSearch">Search rep, account, city, contact</label><input id="fSearch" type="search" placeholder="e.g. Rotterdam, Halcyon, Kim" autocomplete="off"></div>
+    <div class="spacer"></div>
+    <button class="btn" id="fReset" type="button">Reset</button>
+  </section>
+
+  <div class="grid-a">
+    <section class="panel">
+      <header>
+        <h2>Live Disposition</h2>
+        <span class="eyebrow" id="mapCount">—</span>
+        <div class="spacer"></div>
+        <button class="btn" id="tgTrails" type="button" aria-pressed="true">Sortie trails</button>
+        <button class="btn" id="tgConf" type="button" aria-pressed="true">Conferences</button>
+        <span class="eyebrow" style="padding-left:10px">Zoom</span>
+        <button class="btn" type="button" id="mapZoomOut" aria-label="Zoom out">&minus;</button>
+        <span class="eyebrow mono" id="mapZoomLabel" style="min-width:34px;text-align:center">100%</span>
+        <button class="btn" type="button" id="mapZoomIn" aria-label="Zoom in">&plus;</button>
+        <button class="btn" type="button" id="mapZoomReset">Reset</button>
+      </header>
+      <div class="legend" id="mapLegend"></div>
+      <div class="panel-body map-panel-body">
+        <div class="map-wrap">
+          <canvas id="map" width="1600" height="516" role="img"
+                  aria-label="World map of current sales rep positions. The Deployment roster below lists the same reps as text."></canvas>
+          <div class="map-tip" id="mapTip" aria-hidden="true"></div>
+        </div>
+        <div class="map-timeline" id="mapTimeline">
+          <div class="map-timeline-head">
+            <span class="eyebrow">Activity</span>
+            <button class="btn" type="button" data-field="meetings" aria-pressed="true">Meetings</button>
+            <button class="btn" type="button" data-field="atmosphere" aria-pressed="false">Atmosphere</button>
+            <button class="btn" type="button" data-field="signals" aria-pressed="false">Signals</button>
+            <button class="btn" type="button" data-field="trips" aria-pressed="false">Trips</button>
+            <div class="spacer"></div>
+            <span class="eyebrow" id="mapTimelineScope">—</span>
+          </div>
+          <div class="legend" id="mapTimelineLegend" style="display:none"></div>
+          <div class="chart" id="mapTimelineChart"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="orbit-splitter" id="orbitSplit" role="separator" aria-orientation="vertical"
+         aria-label="Resize map and orbit panels" tabindex="0"></div>
+
+    <section class="panel">
+      <header>
+        <h2>Relationship Orbit</h2>
+        <span class="eyebrow" id="orbitScope">—</span>
+        <div class="spacer"></div>
+        <button class="btn" type="button" id="zoomOut" aria-label="Zoom out">&minus;</button>
+        <span class="eyebrow mono" id="orbitZoom" style="min-width:34px;text-align:center">100%</span>
+        <button class="btn" type="button" id="zoomIn" aria-label="Zoom in">&plus;</button>
+        <button class="btn" type="button" id="zoomReset">Reset</button>
+      </header>
+      <div class="orbit-bar">
+        <span class="eyebrow" style="padding-right:2px">Ring</span>
+        <button class="btn" type="button" data-group="region" aria-pressed="true">Region</button>
+        <button class="btn" type="button" data-group="industry" aria-pressed="false">Industry</button>
+        <button class="btn" type="button" data-group="stage" aria-pressed="false">Stage</button>
+      </div>
+      <div class="orbit-bar" id="crumbs" aria-label="Orbit focus trail"></div>
+      <div class="panel-body">
+        <div class="orbit-wrap">
+          <canvas id="orbit" width="620" height="620" role="img"
+                  aria-label="Radial relationship map. Rings step outward one relationship at a time from the node at the centre. The same records are listed as text in the Deployment roster and Meeting Intelligence panels."></canvas>
+          <div class="map-tip" id="orbTip" aria-hidden="true"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="grid-charts">
+    <section class="panel">
+      <header><h2>Deployment</h2><div class="spacer"></div><span class="eyebrow" id="rosterCount">—</span></header>
+      <div class="roster" id="roster"></div>
+      <div class="repcard" id="repcard"></div>
+    </section>
+    <section class="panel"><header><h2>Coverage — Industry × Stage</h2></header>
+      <div class="panel-body chart"><div class="cap">Account count per cell. Darker cells hold more accounts.</div><div class="scroll-x" id="chHeat"></div></div></section>
+    <section class="panel"><header><h2>Needs Attention</h2></header>
+      <div class="panel-body"><div class="attn" id="attnList"></div></div></section>
+  </div>
+
+  <section class="panel">
+    <header>
+      <h2>Meeting Intelligence</h2>
+      <span class="eyebrow" id="intelCount">—</span>
+      <div class="spacer"></div>
+      <button class="btn" id="sigClear" type="button">Clear signals</button>
+    </header>
+    <div class="sigbar" id="sigbar" role="group" aria-label="Filter by extracted signal"></div>
+    <div class="grid-intel">
+      <div style="border-right: 1px solid var(--line-soft); min-width: 0;">
+        <div class="mlist" id="mlist"></div>
+      </div>
+      <div class="reader" id="reader"></div>
+    </div>
+  </section>
+
+  <p class="eyebrow" style="text-align:center; padding-top:6px;">
+    Synthetic dataset — 74 reps · 205 accounts · 780 meeting reports · seed 20260805
+  </p>
+</div>
+
+<div class="tt" id="tt" role="status" aria-live="polite"></div>
+
+<script>
+const DATA = /*__FLEET_DATA__*/;
+
+/* ============================================================ helpers */
+const $ = s => document.querySelector(s);
+const cssv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtUSD = n => n >= 1e9 ? '$' + (n/1e9).toFixed(2) + 'B'
+                 : n >= 1e6 ? '$' + (n/1e6).toFixed(1) + 'M'
+                 : n >= 1e3 ? '$' + Math.round(n/1e3) + 'K' : '$' + n;
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fmtDate = iso => { const d = new Date(iso + 'T00:00:00Z');
+  return `${String(d.getUTCDate()).padStart(2,'0')} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
+
+const SNAP = new Date(DATA.generated + 'T00:00:00Z');
+const STAGES = DATA.stages, ATMOS = DATA.atmospheres;
+
+/* Map state buckets: 3 colours, all-pairs validated. The exact disposition is
+   carried by glyph form + the roster text, never by colour alone. */
+const MOVE_STATE = { 'In Transit':'live', 'At Conference':'live', 'On Site':'out', 'Regional Office':'out', 'Home Base':'home' };
+const STATE_VAR = { live:'--map-live', out:'--map-out', home:'--map-home' };
+
+const REP_BY_ID = Object.fromEntries(DATA.reps.map(r => [r.id, r]));
+const ACC_BY_ID = Object.fromEntries(DATA.accounts.map(a => [a.id, a]));
+
+const STATE = {
+  industry:'all', region:'all', stage:'all', atmo:'all', window:180,
+  q:'', signals:new Set(), rep:null, meeting:null, trails:true, confs:true,
+  groupBy:'region', hoverRep:null,
+  mapZoom:1, mapPanX:0, mapPanY:0, mapTimelineField:'meetings'
+};
+
+/* ============================================================ filtering */
+function repRegionMatch(r) { return STATE.region === 'all' || r.region === STATE.region || r.home_region === STATE.region; }
+
+function matchQ(hay) { return !STATE.q || hay.toLowerCase().includes(STATE.q); }
+
+function filtered() {
+  const q = STATE.q;
+  const reps = DATA.reps.filter(r =>
+    (STATE.industry === 'all' || r.industries.includes(STATE.industry)) &&
+    repRegionMatch(r) &&
+    (!q || matchQ(r.name + ' ' + r.city + ' ' + r.country + ' ' + r.industries.join(' ') + ' ' + r.disposition))
+  );
+  const accounts = DATA.accounts.filter(a =>
+    (STATE.industry === 'all' || a.industry === STATE.industry) &&
+    (STATE.region === 'all' || a.region === STATE.region) &&
+    (STATE.stage === 'all' || a.stage === STATE.stage) &&
+    (!q || matchQ(a.name + ' ' + a.city + ' ' + a.country + ' ' + a.owner_name + ' ' + a.industry))
+  );
+  const meetings = DATA.meetings.filter(m =>
+    m.days_ago <= STATE.window &&
+    (STATE.industry === 'all' || m.industry === STATE.industry) &&
+    (STATE.region === 'all' || m.region === STATE.region) &&
+    (STATE.stage === 'all' || m.stage === STATE.stage) &&
+    (STATE.atmo === 'all' || m.atmosphere === STATE.atmo) &&
+    (STATE.signals.size === 0 || m.signals.some(s => STATE.signals.has(s))) &&
+    (!q || matchQ(m.rep_name + ' ' + m.account_name + ' ' + m.city + ' ' + m.country + ' ' +
+                  m.venue + ' ' + m.topics.join(' ') + ' ' + m.attendees.map(a => a.name + ' ' + a.role).join(' ')))
+  );
+  return { reps, accounts, meetings };
+}
+
+/* ============================================================ tooltip */
+const tt = $('#tt');
+function showTT(evt, html) {
+  tt.innerHTML = html; tt.classList.add('on');
+  const r = tt.getBoundingClientRect();
+  let x = evt.clientX + 14, y = evt.clientY - r.height - 10;
+  if (x + r.width > innerWidth - 8) x = evt.clientX - r.width - 14;
+  if (y < 8) y = evt.clientY + 16;
+  tt.style.left = x + 'px'; tt.style.top = y + 'px';
+}
+const hideTT = () => tt.classList.remove('on');
+
+function bindTT(root) {
+  root.querySelectorAll('[data-tip]').forEach(n => {
+    n.addEventListener('mousemove', e => showTT(e, n.dataset.tip));
+    n.addEventListener('mouseleave', hideTT);
+    n.addEventListener('focus', e => showTT({clientX: n.getBoundingClientRect().left + 20,
+                                             clientY: n.getBoundingClientRect().top + 10}, n.dataset.tip));
+    n.addEventListener('blur', hideTT);
+  });
+}
+
+/* ============================================================ scope readout */
+/* The tile strip is gone, but this counter lived inside it and still earns a
+   place in the rail: it is the only thing showing how much the current filters
+   actually cut away. */
+function renderScope(f) {
+  $('#railScope').textContent =
+    `${f.reps.length} reps · ${f.accounts.length} accts · ${f.meetings.length} mtgs`;
+}
+
+/* ============================================================ map */
+const cv = $('#map'), ctx = cv.getContext('2d');
+const LAT_MAX = 72, LAT_MIN = -44;
+let mapHits = [], rafId = null, t0 = performance.now();
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function projX(lon) { return (lon + 180) / 360 * cv.width * STATE.mapZoom + STATE.mapPanX; }
+function projY(lat) { return (LAT_MAX - lat) / (LAT_MAX - LAT_MIN) * cv.height * STATE.mapZoom + STATE.mapPanY; }
+
+const MAP_ZOOM_MIN = 1, MAP_ZOOM_MAX = 8;
+/* Clamp so the zoomed map always fully covers the canvas -- panning reveals a
+   different part of the world but never opens a blank edge. */
+function mapClampPan() {
+  STATE.mapPanX = Math.min(0, Math.max(cv.width * (1 - STATE.mapZoom), STATE.mapPanX));
+  STATE.mapPanY = Math.min(0, Math.max(cv.height * (1 - STATE.mapZoom), STATE.mapPanY));
+}
+/* Zoom about a fixed screen point (the cursor, or the canvas centre for the
+   buttons) so whatever you were looking at stays put -- same principle as the
+   orbit's zoomAbout. */
+function mapZoomAbout(px, py, factor) {
+  const next = Math.max(MAP_ZOOM_MIN, Math.min(MAP_ZOOM_MAX, STATE.mapZoom * factor));
+  if (next === STATE.mapZoom) return;
+  const bx = (px - STATE.mapPanX) / STATE.mapZoom, by = (py - STATE.mapPanY) / STATE.mapZoom;
+  STATE.mapZoom = next;
+  STATE.mapPanX = px - bx * STATE.mapZoom;
+  STATE.mapPanY = py - by * STATE.mapZoom;
+  mapClampPan();
+  paintMapZoomLabel();
+}
+function mapResetZoom() {
+  STATE.mapZoom = 1; STATE.mapPanX = 0; STATE.mapPanY = 0;
+  paintMapZoomLabel();
+}
+function paintMapZoomLabel() {
+  const el = $('#mapZoomLabel');
+  if (el) el.textContent = Math.round(STATE.mapZoom * 100) + '%';
+}
+
+function drawMap(f) {
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = cssv('--sunk'); ctx.fillRect(0, 0, W, H);
+
+  // graticule
+  ctx.strokeStyle = cssv('--graticule'); ctx.lineWidth = 1;
+  for (let lon = -180; lon <= 180; lon += 30) {
+    ctx.beginPath(); ctx.moveTo(projX(lon), 0); ctx.lineTo(projX(lon), H); ctx.stroke();
+  }
+  for (let lat = -40; lat <= 80; lat += 20) {
+    ctx.beginPath(); ctx.moveTo(0, projY(lat)); ctx.lineTo(W, projY(lat)); ctx.stroke();
+  }
+  // equator, emphasised
+  ctx.strokeStyle = cssv('--line'); ctx.beginPath();
+  ctx.moveTo(0, projY(0)); ctx.lineTo(W, projY(0)); ctx.stroke();
+
+  // land dot matrix — the base layer everything else is read against
+  const land = DATA.land;
+  ctx.fillStyle = cssv('--land');
+  const dot = Math.max(2.4, W / 520);
+  for (let i = 0; i < land.length; i += 2) {
+    const y = projY(land[i+1]);
+    if (y < -4 || y > H + 4) continue;
+    ctx.fillRect(projX(land[i]) - dot/2, y - dot/2, dot, dot);
+  }
+
+  const now = performance.now();
+  const phase = reduceMotion ? 0.5 : (Math.sin((now - t0) / 900) + 1) / 2;
+
+  // sortie trails
+  if (STATE.trails) {
+    const ids = new Set(f.reps.map(r => r.id));
+    for (const leg of DATA.travel) {
+      if (!ids.has(leg.rep_id)) continue;
+      if (STATE.rep && leg.rep_id !== STATE.rep) continue;
+      const planned = leg.days_ago < 0;
+      // Unfiltered, every rep's last four legs is unreadable spaghetti. Show
+      // only recent history at low alpha until a rep is isolated.
+      if (!STATE.rep && !planned && leg.days_ago > 45) continue;
+      const recency = planned ? 1 : Math.max(0, 1 - leg.days_ago / 60);
+      ctx.strokeStyle = planned ? cssv('--map-live') : cssv('--map-out');
+      ctx.globalAlpha = STATE.rep ? (planned ? .9 : .6) : (planned ? .22 : .05 + recency * .10);
+      ctx.lineWidth = STATE.rep ? 1.8 : 1.0;
+      ctx.setLineDash(planned ? [7, 6] : []);
+      ctx.lineDashOffset = planned && !reduceMotion ? -((now / 40) % 13) : 0;
+      ctx.beginPath();
+      let prevX = null;
+      for (const [la, lo] of leg.path) {
+        const x = projX(lo), y = projY(la);
+        if (prevX !== null && Math.abs(x - prevX) > cv.width * 0.5) { ctx.stroke(); ctx.beginPath(); ctx.moveTo(x, y); }
+        else if (prevX === null) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        prevX = x;
+      }
+      ctx.stroke();
+    }
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+  }
+
+  // conferences
+  if (STATE.confs) {
+    for (const c of DATA.conferences) {
+      if (Math.abs(c.days_offset) > 60) continue;
+      if (STATE.industry !== 'all' && c.industry !== STATE.industry) continue;
+      const x = projX(c.lon), y = projY(c.lat), s = 6.5;
+      const upcoming = c.days_offset >= -3;
+      ctx.strokeStyle = upcoming ? cssv('--map-live') : cssv('--ink-3');
+      ctx.lineWidth = 1.6; ctx.globalAlpha = upcoming ? .95 : .45;
+      ctx.beginPath();
+      ctx.moveTo(x, y - s); ctx.lineTo(x + s, y); ctx.lineTo(x, y + s); ctx.lineTo(x - s, y); ctx.closePath();
+      ctx.stroke(); ctx.globalAlpha = 1;
+    }
+  }
+
+  // rep markers
+  mapHits = [];
+  // Whatever the orbit is focused on scopes the map. Out-of-scope reps stay
+  // drawn but recede, so you can see what the selection excluded rather than
+  // watching markers vanish.
+  const scope = orbitScopeReps(f);
+  const sorted = [...f.reps].sort((a,b) => (MOVE_STATE[a.disposition]==='live') - (MOVE_STATE[b.disposition]==='live'));
+  for (const r of sorted) {
+    const x = projX(r.lon), y = projY(r.lat);
+    const st = MOVE_STATE[r.disposition];
+    const col = cssv(STATE_VAR[st]);
+    const sel = STATE.rep === r.id;
+    const inScope = !scope || scope.has(r.id);
+    const hot = STATE.hoverRep === r.id;
+    const base = sel ? 8 : hot ? 7 : 5.6;
+    ctx.globalAlpha = inScope ? 1 : 0.22;
+
+    const dim = inScope ? 1 : 0.22;
+    if (st === 'live') { // pulse ring — the live layer, the only animated thing
+      ctx.strokeStyle = col; ctx.globalAlpha = (1 - phase) * .55 * dim; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(x, y, base + 3 + phase * 9, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = dim;   // restore the scope alpha, not full opacity
+    }
+    // glyph form carries the exact disposition
+    ctx.fillStyle = col; ctx.strokeStyle = cssv('--sunk'); ctx.lineWidth = 2;
+    ctx.beginPath();
+    if (r.disposition === 'In Transit') {           // triangle, heading east
+      ctx.moveTo(x + base + 1, y); ctx.lineTo(x - base, y - base + .5); ctx.lineTo(x - base, y + base - .5); ctx.closePath();
+    } else if (r.disposition === 'At Conference') { // diamond
+      ctx.moveTo(x, y - base - 1); ctx.lineTo(x + base + 1, y); ctx.lineTo(x, y + base + 1); ctx.lineTo(x - base - 1, y); ctx.closePath();
+    } else if (r.disposition === 'Regional Office') { // square
+      ctx.rect(x - base + .6, y - base + .6, (base - .6) * 2, (base - .6) * 2);
+    } else if (r.disposition === 'Home Base') {     // hollow circle
+      ctx.arc(x, y, base - .6, 0, Math.PI * 2);
+    } else {                                        // On Site — filled circle
+      ctx.arc(x, y, base, 0, Math.PI * 2);
+    }
+    if (r.disposition === 'Home Base') { ctx.lineWidth = 2.2; ctx.strokeStyle = col; ctx.stroke(); }
+    else { ctx.stroke(); ctx.fill(); }
+
+    if (sel) {
+      ctx.strokeStyle = cssv('--accent'); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(x, y, base + 6, 0, Math.PI * 2); ctx.stroke();
+    } else if (hot) {
+      // Mirrors the orbit's hover so the same rep lights up in both views.
+      ctx.strokeStyle = cssv('--ink-1'); ctx.lineWidth = 1.5; ctx.globalAlpha = dim * .8;
+      ctx.beginPath(); ctx.arc(x, y, base + 5, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    mapHits.push({ x, y, r: base + 5, rep: r });
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* Which reps the orbit's current focus implies. null means "no scope" — the
+   orbit is at its root and the map shows everything at full strength. This is
+   the orbit -> map half of the link; the map -> orbit half runs through
+   selectRep(). */
+function orbitScopeReps(f) {
+  const F = ORB.focus;
+  if (!F || F.type === 'force') return null;
+  if (F.type === 'rep') return new Set([F.id]);
+  if (F.type === 'region')
+    return new Set(f.reps.filter(r => r.home_region === F.id || r.region === F.id).map(r => r.id));
+  if (F.type === 'industry')
+    return new Set(f.reps.filter(r => r.industries.includes(F.id)).map(r => r.id));
+  if (F.type === 'account') {
+    const a = ACC_BY_ID[F.id];
+    return a ? new Set([a.owner_id]) : null;
+  }
+  if (F.type === 'meeting') {
+    const m = DATA.meetings.find(x => x.id === F.id);
+    return m ? new Set([m.rep_id]) : null;
+  }
+  return null;
+}
+
+/* The orbit node standing for a given rep, if one is on screen. */
+function orbitNodeForRep(id) {
+  if (!ORB.layout) return null;
+  return ORB.layout.nodes.find(n => n.ref && n.ref.type === 'rep' && n.ref.id === id) || null;
+}
+
+function mapLoop() {
+  // The map animates continuously (the live-marker pulse); the orbit is static
+  // once its transition lands, so it only redraws when something changed.
+  drawMap(window.__F || filtered());
+  if (ORB.t < 1 || ORB.dirty) { drawOrbit(); if (ORB.t >= 1) ORB.dirty = false; }
+  rafId = requestAnimationFrame(mapLoop);
+}
+
+function repAt(evt) {
+  const b = cv.getBoundingClientRect();
+  const x = (evt.clientX - b.left) * (cv.width / b.width);
+  const y = (evt.clientY - b.top) * (cv.height / b.height);
+  let best = null, bd = 1e9;
+  for (const h of mapHits) {
+    const d = Math.hypot(h.x - x, h.y - y);
+    if (d < h.r && d < bd) { bd = d; best = h.rep; }
+  }
+  return best;
+}
+
+const mapTip = $('#mapTip');
+
+/* Pointer position in canvas backing-store coordinates -- the space projX/projY
+   and mapHits are expressed in. */
+function mapPoint(evt) {
+  const b = cv.getBoundingClientRect();
+  return { x: (evt.clientX - b.left) * (cv.width / b.width),
+           y: (evt.clientY - b.top) * (cv.height / b.height) };
+}
+
+/* Drag to pan once zoomed in. A drag has to suppress the click that follows
+   it, or releasing the mouse over a marker would select that rep when the
+   user only meant to move the view -- same pattern as the orbit's pan. */
+const MAP_DRAG_SLOP = 4;
+let mapDragging = false, mapDragMoved = false, mapDragFrom = null, mapPanFrom = null;
+
+cv.addEventListener('mousedown', e => {
+  if (e.button !== 0) return;
+  mapDragging = true; mapDragMoved = false;
+  mapDragFrom = mapPoint(e);
+  mapPanFrom = { x: STATE.mapPanX, y: STATE.mapPanY };
+});
+addEventListener('mouseup', () => { mapDragging = false; });
+cv.addEventListener('wheel', e => {
+  e.preventDefault();
+  const p = mapPoint(e);
+  mapZoomAbout(p.x, p.y, e.deltaY < 0 ? 1.15 : 1 / 1.15);
+}, { passive: false });
+
+cv.addEventListener('mousemove', e => {
+  if (mapDragging) {
+    const p = mapPoint(e);
+    const dx = p.x - mapDragFrom.x, dy = p.y - mapDragFrom.y;
+    if (mapDragMoved || Math.hypot(dx, dy) > MAP_DRAG_SLOP) {
+      mapDragMoved = true;
+      STATE.mapPanX = mapPanFrom.x + dx; STATE.mapPanY = mapPanFrom.y + dy;
+      mapClampPan();
+      cv.style.cursor = 'grabbing';
+      mapTip.classList.remove('on');
+      return;
+    }
+  }
+  const r = repAt(e);
+  cv.style.cursor = r ? 'pointer' : 'grab';
+  // Hovering a marker lights the same rep in the orbit.
+  const id = r ? r.id : null;
+  if (id !== STATE.hoverRep) {
+    STATE.hoverRep = id;
+    const node = id ? orbitNodeForRep(id) : null;
+    if (node !== ORB.hover) { ORB.hover = node; ORB.dirty = true; }
+  }
+  if (!r) { mapTip.classList.remove('on'); return; }
+  const b = cv.getBoundingClientRect();
+  mapTip.innerHTML = `<b>${esc(r.name)}</b>
+    <span>${esc(r.disposition)} — ${esc(r.city)}, ${esc(r.country)}<br>
+    ${esc(r.note)}<br>${esc(r.industries.join(' · '))}</span>`;
+  mapTip.classList.add('on');
+  const tw = mapTip.offsetWidth, th = mapTip.offsetHeight;
+  let lx = e.clientX - b.left + 14, ly = e.clientY - b.top - th - 8;
+  if (lx + tw > b.width) lx = e.clientX - b.left - tw - 14;
+  if (ly < 0) ly = e.clientY - b.top + 16;
+  mapTip.style.left = lx + 'px'; mapTip.style.top = ly + 'px';
+});
+cv.addEventListener('mouseleave', () => {
+  mapTip.classList.remove('on');
+  if (STATE.hoverRep) { STATE.hoverRep = null; ORB.hover = null; ORB.dirty = true; }
+});
+cv.addEventListener('click', e => {
+  if (mapDragMoved) { mapDragMoved = false; return; }   // that was a pan, not a pick
+  const r = repAt(e);
+  if (r) selectRep(r.id); else { STATE.rep = null; render(); }
+});
+cv.setAttribute('tabindex', '0');
+cv.addEventListener('keydown', e => {
+  if (e.key === '+' || e.key === '=') { e.preventDefault(); mapZoomAbout(cv.width/2, cv.height/2, 1.25); }
+  else if (e.key === '-' || e.key === '_') { e.preventDefault(); mapZoomAbout(cv.width/2, cv.height/2, 1/1.25); }
+  else if (e.key === '0') { e.preventDefault(); mapResetZoom(); }
+});
+$('#mapZoomIn').addEventListener('click', () => mapZoomAbout(cv.width/2, cv.height/2, 1.25));
+$('#mapZoomOut').addEventListener('click', () => mapZoomAbout(cv.width/2, cv.height/2, 1/1.25));
+$('#mapZoomReset').addEventListener('click', mapResetZoom);
+
+function renderMapLegend() {
+  const items = [
+    ['live', 'In transit / at conference', 'In motion'],
+    ['out',  'On site or at a regional office', 'Deployed'],
+    ['home', 'At home base', 'Home base'],
+  ];
+  $('#mapLegend').innerHTML = items.map(([k, tip, label]) =>
+    `<span class="item" data-tip="${esc(tip)}"><span class="dot" style="background:var(${STATE_VAR[k]})"></span>${esc(label)}</span>`
+  ).join('') + `<span class="item" style="color:var(--ink-3)">Glyph shows exact posting: ▲ transit · ◆ conference · ● on site · ■ office · ○ home</span>`;
+  bindTT($('#mapLegend'));
+}
+
+/* ============================================================ roster */
+function renderRoster(f) {
+  const rows = [...f.reps].sort((a, b) => {
+    const o = { live: 0, out: 1, home: 2 };
+    return o[MOVE_STATE[a.disposition]] - o[MOVE_STATE[b.disposition]] || a.name.localeCompare(b.name);
+  });
+  $('#rosterCount').textContent = `${rows.length} reps`;
+  // Say so when the orbit has narrowed the map, or the dimmed markers read as
+  // a rendering fault rather than a selection.
+  const sc = orbitScopeReps(f);
+  $('#mapCount').textContent = sc
+    ? `${sc.size} of ${rows.length} — scoped to ${ORB.focus.label}`
+    : `${rows.length} tracked`;
+  $('#roster').innerHTML = rows.length ? rows.map(r => {
+    const col = `var(${STATE_VAR[MOVE_STATE[r.disposition]]})`;
+    return `<button class="roster-row" type="button" data-rep="${r.id}" aria-current="${STATE.rep === r.id}">
+      <span class="av" style="color:${col}">${esc(r.initials)}</span>
+      <span style="min-width:0"><span class="nm">${esc(r.name)}</span><br>
+        <span class="lo">${esc(r.city)} · ${esc(r.disposition)}</span></span>
+      <span class="rt">${r.last_report_days > 900 ? 'no reports' : r.last_report_days + 'd ago'}<br>
+        ${Math.round(r.attainment * 100)}%</span>
+    </button>`;
+  }).join('') : `<p class="empty">No reps match these filters.</p>`;
+
+  $('#roster').querySelectorAll('[data-rep]').forEach(b =>
+    b.addEventListener('click', () => selectRep(b.dataset.rep)));
+
+  renderRepCard(f);
+}
+
+function renderRepCard(f) {
+  const el = $('#repcard');
+  if (!STATE.rep || !REP_BY_ID[STATE.rep]) {
+    el.innerHTML = `<p class="eyebrow">Select a rep</p>
+      <p style="font-size:12.5px;color:var(--ink-3);margin:0">
+        Pick a marker on the map or a name in the roster to isolate their sorties, accounts and meeting reports.</p>`;
+    return;
+  }
+  const r = REP_BY_ID[STATE.rep];
+  const col = `var(${STATE_VAR[MOVE_STATE[r.disposition]]})`;
+  const accts = DATA.accounts.filter(a => a.owner_id === r.id);
+  const mine = DATA.meetings.filter(m => m.rep_id === r.id && m.days_ago <= STATE.window);
+  const pipeline = accts.reduce((s,a) => s + a.pipeline_usd, 0);
+  const att = Math.round(r.attainment * 100);
+  el.innerHTML = `
+    <div class="hd">
+      <span class="av" style="color:${col}">${esc(r.initials)}</span>
+      <span><b style="font-size:15px">${esc(r.name)}</b><br>
+        <span class="eyebrow">${esc(r.seniority)} · ${r.tenure_years} yrs</span></span>
+    </div>
+    <dl class="kv">
+      <dt>Posting</dt><dd>${esc(r.disposition)} — ${esc(r.note)}</dd>
+      <dt>Position</dt><dd>${esc(r.city)}, ${esc(r.country)} <span class="mono" style="color:var(--ink-3)">${r.lat.toFixed(1)}, ${r.lon.toFixed(1)}</span></dd>
+      <dt>Verticals</dt><dd>${esc(r.industries.join(' · '))}</dd>
+      <dt>Book</dt><dd>${accts.length} accounts · ${fmtUSD(pipeline)} open</dd>
+      <dt>Reports</dt><dd>${mine.length} in window · last ${r.last_report_days > 900 ? 'never' : r.last_report_days + ' days ago'}</dd>
+      <dt>Atmosphere</dt><dd class="mono">${r.avg_atmosphere >= 0 ? '+' : ''}${r.avg_atmosphere.toFixed(2)} mean</dd>
+    </dl>
+    <div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--ink-3)" class="mono">
+        <span>QUOTA ATTAINMENT</span><span>${att}% of ${fmtUSD(r.quota_usd)}</span></div>
+      <div class="meter" style="margin-top:4px"><i style="width:${Math.min(100, att)}%;background:${att >= 90 ? 'var(--good)' : att >= 65 ? 'var(--warn)' : 'var(--critical)'}"></i></div>
+    </div>
+    <button class="btn" type="button" id="repClear">Clear selection</button>`;
+  $('#repClear').addEventListener('click', () => { STATE.rep = null; render(); });
+}
+
+/* ============================================================ charts */
+function svg(w, h, inner) {
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet" role="presentation">${inner}</svg>`;
+}
+
+
+
+
+/* The reps a rep-scoped orbit focus implies, reused so the timeline agrees
+   with the map about "what am I looking at" -- both read STATE via
+   orbitScopeReps rather than keeping their own separate idea of scope. */
+function scopedMeetings(f) {
+  const scope = orbitScopeReps(f);
+  return scope ? f.meetings.filter(m => scope.has(m.rep_id)) : f.meetings;
+}
+/* Same scope as the sortie trails already drawn on the map above -- filtered
+   to the currently-visible rep set, then narrowed further by whatever the
+   orbit is focused on -- so "Trips" always agrees with what's animating. */
+function scopedTrips(f) {
+  const repIds = new Set(f.reps.map(r => r.id));
+  const scope = orbitScopeReps(f);
+  return DATA.travel.filter(leg =>
+    repIds.has(leg.rep_id) && (!scope || scope.has(leg.rep_id)) && leg.days_ago >= 0);
+}
+
+const ATMO_STEPS = ['--atm-1', '--atm-2', '--atm-3', '--atm-4', '--atm-5'];
+
+/* Fills the dead space the square orbit canvas leaves under the (shorter,
+   width-driven) map. Bucketed to the active time window at a fixed ~15
+   buckets, so 30/180 days both read at a similar density instead of going
+   mostly empty when the window is narrowed. Meetings/Signals/Trips are plain
+   count histograms; Atmosphere is a 100%-stacked breakdown of the five
+   recorded moods, so a quiet week and a busy week both read as a full bar --
+   volume is already the Meetings field's job, this one is only about mix. */
+function renderMapTimeline(f) {
+  const field = STATE.mapTimelineField;
+  const isAtmo = field === 'atmosphere';
+  const isTrips = field === 'trips';
+  const list = isTrips ? scopedTrips(f) : scopedMeetings(f);
+  const scope = orbitScopeReps(f);
+  $('#mapTimelineScope').textContent = scope ? `Scoped to ${esc(ORB.focus.label)}` : 'All reps';
+  $('#mapTimelineLegend').style.display = isAtmo ? '' : 'none';
+
+  if (!list.length) {
+    const noun = isTrips ? 'travel legs' : 'meeting reports';
+    $('#mapTimelineChart').innerHTML = `<p class="empty" style="padding:24px 0">No ${noun} in this scope.</p>`;
+    return;
+  }
+
+  const days = STATE.window;
+  const bucketDays = Math.max(1, Math.ceil(days / 15));
+  const nBuckets = Math.ceil(days / bucketDays);
+  const buckets = Array.from({ length: nBuckets }, () => []);
+  for (const item of list) {
+    if (item.days_ago < 0 || item.days_ago >= nBuckets * bucketDays) continue;
+    const idx = nBuckets - 1 - Math.floor(item.days_ago / bucketDays);
+    if (idx >= 0 && idx < nBuckets) buckets[idx].push(item);
+  }
+
+  const W = 900, H = 190, PB = 24, PL = 8, PR = 8;
+  const plotW = W - PL - PR;
+  const colW = plotW / nBuckets;
+  const barW = Math.max(3, colW * 0.68);
+  const xCenter = i => PL + colW * i + colW / 2;
+  const oldest = fmtDate(new Date(SNAP.getTime() - (days-1)*864e5).toISOString().slice(0,10));
+  let s = '';
+
+  if (isAtmo) {
+    const top = 18, bottom = H - PB, avail = bottom - top;
+    buckets.forEach((b, i) => {
+      const x = xCenter(i) - barW / 2;
+      if (!b.length) { s += `<rect x="${x}" y="${bottom-3}" width="${barW}" height="3" fill="var(--line)"/>`; return; }
+      let y = top;
+      ATMOS.forEach((at, k) => {
+        const c = b.filter(m => m.atmosphere === at).length;
+        if (!c) return;
+        const h = c / b.length * avail;
+        s += `<rect x="${x}" y="${y}" width="${barW}" height="${Math.max(0, h - 1.5)}" fill="var(${ATMO_STEPS[k]})"/>`;
+        y += h;
+      });
+    });
+    const lastB = buckets[nBuckets-1];
+    if (lastB.length) {
+      const counts = ATMOS.map(at => [at, lastB.filter(m => m.atmosphere === at).length]);
+      const top1 = counts.reduce((a,b) => b[1] > a[1] ? b : a);
+      s += `<text class="vl em" x="${xCenter(nBuckets-1)}" y="12" text-anchor="middle">${esc(top1[0])}</text>`;
+    }
+  } else {
+    const values = buckets.map(b => field === 'signals'
+      ? b.reduce((s,m) => s + m.signals.length, 0) : b.length);
+    const hi = Math.max(1, ...values);
+    const top = 14, bottom = H - PB, avail = bottom - top;
+    [0, hi].forEach(v => {
+      const y = bottom - (v / hi) * avail;
+      s += `<line x1="${PL}" y1="${y}" x2="${W-PR}" y2="${y}" stroke="var(--line-soft)" stroke-width="1"/>`;
+      s += `<text class="ax" x="${PL}" y="${y-3}">${Math.round(v)}</text>`;
+    });
+    buckets.forEach((b, i) => {
+      const v = values[i], h = v / hi * avail, x = xCenter(i) - barW / 2, y = bottom - h;
+      s += `<rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="3" fill="var(--map-out)"
+              opacity="${i === nBuckets-1 ? 1 : .68}"/>`;
+    });
+    const lastV = values[nBuckets-1];
+    s += `<text class="vl em" x="${xCenter(nBuckets-1)}" y="${Math.max(12, bottom - lastV/hi*avail - 8)}"
+            text-anchor="middle">${lastV}</text>`;
+  }
+
+  s += `<text class="ax" x="${PL}" y="${H-6}">${esc(oldest)}</text>`;
+  s += `<text class="ax" x="${W-PR}" y="${H-6}" text-anchor="end">now</text>`;
+
+  buckets.forEach((b, i) => {
+    const loDaysAgo = (nBuckets - 1 - i) * bucketDays, hiDaysAgo = loDaysAgo + bucketDays - 1;
+    const startDate = fmtDate(new Date(SNAP.getTime() - hiDaysAgo*864e5).toISOString().slice(0,10));
+    const endDate = fmtDate(new Date(SNAP.getTime() - loDaysAgo*864e5).toISOString().slice(0,10));
+    let vLabel;
+    if (isAtmo) {
+      vLabel = b.length
+        ? ATMOS.filter(at => b.some(m => m.atmosphere === at))
+            .map(at => `${esc(at)} ${b.filter(m=>m.atmosphere===at).length}`).join(' · ')
+        : 'No reports';
+    } else if (isTrips) {
+      vLabel = `${b.length} trip${b.length===1?'':'s'}`;
+    } else if (field === 'signals') {
+      const n = b.reduce((s,m) => s + m.signals.length, 0);
+      vLabel = `${n} signal${n===1?'':'s'} across ${b.length} report${b.length===1?'':'s'}`;
+    } else {
+      vLabel = `${b.length} report${b.length===1?'':'s'}`;
+    }
+    s += `<rect class="hit" x="${xCenter(i)-colW/2}" y="0" width="${colW}" height="${H-PB}"
+            data-tip="<b>${vLabel}</b><br>${esc(startDate)} – ${esc(endDate)}"></rect>`;
+  });
+
+  $('#mapTimelineChart').innerHTML = svg(W, H, s);
+  bindTT($('#mapTimelineChart'));
+
+  if (isAtmo) {
+    $('#mapTimelineLegend').innerHTML = ATMOS.map((at,k) =>
+      `<span class="item"><span class="dot" style="background:var(${ATMO_STEPS[k]})"></span>${esc(at)}</span>`).join('');
+  }
+}
+document.querySelectorAll('[data-field]').forEach(b => b.addEventListener('click', () => {
+  STATE.mapTimelineField = b.dataset.field;
+  document.querySelectorAll('[data-field]').forEach(o => o.setAttribute('aria-pressed', String(o === b)));
+  renderMapTimeline(window.__F || filtered());
+}));
+
+/* The heatmap's own grid deliberately does NOT read STATE.industry/stage —
+   those are the two axes IT controls. If it counted from the already-filtered
+   f.accounts, selecting one cell would collapse every other cell to zero
+   (filtered() has already narrowed accounts to that exact industry+stage),
+   making the heatmap unusable for switching to a different cell without
+   deselecting first. Region and search still apply; only the two dimensions
+   the grid itself represents are left open so every cell stays reachable. */
+function heatmapAccounts() {
+  const q = STATE.q;
+  return DATA.accounts.filter(a =>
+    (STATE.region === 'all' || a.region === STATE.region) &&
+    (!q || matchQ(a.name + ' ' + a.city + ' ' + a.country + ' ' + a.owner_name + ' ' + a.industry))
+  );
+}
+
+/* Coverage heatmap — one-hue sequential, count direct-labelled in every cell.
+   Cells with an account in them double as a filter: clicking one sets the
+   Industry and Stage dropdowns to that cell's pair and re-renders, exactly as
+   if the user had picked both manually. STATE.industry/stage already drive
+   filtered(), which every other panel already reads — so this needs no
+   parallel scoping logic beyond heatmapAccounts() above, just the two
+   assignments the dropdowns already do. */
+function chartHeat(f) {
+  const inds = DATA.industries;
+  const hacc = heatmapAccounts();
+  const grid = inds.map(ind => STAGES.map(s =>
+    hacc.filter(a => a.industry === ind && a.stage === s).length));
+  const max = Math.max(1, ...grid.flat());
+  const SEQ = ['--seq-0','--seq-1','--seq-2','--seq-3','--seq-4','--seq-5'];
+  const LBL = 150, CW = 62, CH = 27, W = LBL + STAGES.length * CW, H = inds.length * CH + 26;
+  let s = '';
+  STAGES.forEach((st, c) =>
+    s += `<text class="ax" x="${LBL + c*CW + CW/2 - 1}" y="14" text-anchor="middle">${esc(st.slice(0,7).toUpperCase())}</text>`);
+  inds.forEach((ind, r) => {
+    const y = 22 + r * CH;
+    s += `<text class="ax" x="0" y="${y + 17}" style="fill:var(--ink-2)">${esc(ind.length > 21 ? ind.slice(0,20) + '…' : ind)}</text>`;
+    STAGES.forEach((st, c) => {
+      const v = grid[r][c], step = v === 0 ? 0 : Math.min(5, 1 + Math.floor((v / max) * 4.99));
+      const x = LBL + c * CW;
+      const clickable = v > 0;
+      const sel = clickable && STATE.industry === ind && STATE.stage === st;
+      s += `<rect x="${x}" y="${y}" width="${CW - 2}" height="${CH - 2}" fill="var(${SEQ[step]})"/>`;
+      if (sel) s += `<rect x="${x + 1}" y="${y + 1}" width="${CW - 4}" height="${CH - 4}" rx="2"
+              fill="none" stroke="var(--accent)" stroke-width="2"/>`;
+      s += `<text class="vl" x="${x + (CW-2)/2}" y="${y + 18}" text-anchor="middle"
+              style="fill:${step >= 4 ? 'var(--surface)' : 'var(--ink-1)'};font-weight:${v?600:400};opacity:${v?1:.35}">${v}</text>`;
+      const hint = !clickable ? '' : sel ? '<br><i>Click to clear</i>' : '<br><i>Click to filter to this cell</i>';
+      s += `<rect class="hit" x="${x}" y="${y}" width="${CW-2}" height="${CH-2}"
+              ${clickable ? `data-ind="${esc(ind)}" data-st="${esc(st)}"` : `style="cursor:default"`}
+              data-tip="<b>${esc(ind)}</b><br>${esc(st)} — ${v} account${v===1?'':'s'}${hint}"></rect>`;
+    });
+  });
+  $('#chHeat').innerHTML = svg(W, H, s);
+  bindTT($('#chHeat'));
+  $('#chHeat').querySelectorAll('[data-ind]').forEach(el => el.addEventListener('click', () => {
+    const ind = el.dataset.ind, st = el.dataset.st;
+    const same = STATE.industry === ind && STATE.stage === st;
+    STATE.industry = same ? 'all' : ind;
+    STATE.stage = same ? 'all' : st;
+    $('#fIndustry').value = STATE.industry;
+    $('#fStage').value = STATE.stage;
+    render();
+  }));
+}
+
+
+/* Needs attention — state encoded as a labelled severity pill, not colour alone. */
+function renderAttn(f) {
+  const items = [];
+  for (const a of f.accounts) {
+    if (a.health === 'At Risk') {
+      const last = DATA.meetings.find(m => m.account_id === a.id);
+      items.push({ sev: a.stage === 'Active' ? 3 : 2, label: a.name,
+        why: `${a.stage} · ${a.city} · ${fmtUSD(a.pipeline_usd)} at stake · owner ${a.owner_name}`,
+        tag: 'At risk', cls: 'critical',
+        sort: -a.pipeline_usd, last });
+    }
+  }
+  for (const r of f.reps) {
+    if (r.last_report_days > 45 && r.last_report_days < 900) {
+      items.push({ sev: 1, label: r.name, why: `No report filed in ${r.last_report_days} days · ${r.city}`,
+        tag: 'Silent', cls: 'warn', sort: -r.last_report_days });
+    }
+  }
+  items.sort((x, y) => y.sev - x.sev || x.sort - y.sort);
+  const top = items.slice(0, 9);
+  $('#attnList').innerHTML = top.length ? top.map(i => `
+    <div class="attn-row">
+      <span><b style="font-size:12.5px">${esc(i.label)}</b><br><span class="why">${esc(i.why)}</span></span>
+      <span class="pill" style="color:var(--${i.cls})"><span class="sw"></span>${esc(i.tag)}</span>
+    </div>`).join('') + (items.length > 9
+      ? `<p class="eyebrow" style="padding-top:8px">+ ${items.length - 9} more in scope</p>` : '')
+    : `<p class="empty">Nothing flagged in this scope.</p>`;
+}
+
+
+/* ============================================================ intel */
+function renderSigbar(f) {
+  const counts = {};
+  for (const m of f.meetings) for (const s of m.signals) counts[s] = (counts[s] || 0) + 1;
+  // Count against the window ignoring the signal filter itself, so chips don't
+  // collapse to zero once one is active.
+  const base = STATE.signals.size ? (() => {
+    const saved = STATE.signals; STATE.signals = new Set();
+    const c = {}; for (const m of filtered().meetings) for (const s of m.signals) c[s] = (c[s]||0)+1;
+    STATE.signals = saved; return c;
+  })() : counts;
+  const keys = Object.keys(DATA.signal_labels).sort((a,b) => (base[b]||0) - (base[a]||0));
+  $('#sigbar').innerHTML = keys.map(k => `
+    <button class="sigchip" type="button" data-sig="${k}" aria-pressed="${STATE.signals.has(k)}">
+      ${esc(DATA.signal_labels[k])} <span class="n">${base[k] || 0}</span></button>`).join('');
+  $('#sigbar').querySelectorAll('[data-sig]').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.sig;
+    STATE.signals.has(k) ? STATE.signals.delete(k) : STATE.signals.add(k);
+    render();
+  }));
+}
+
+const LIST_CAP = 140;
+function renderMlist(f) {
+  let list = f.meetings;
+  if (STATE.rep) list = list.filter(m => m.rep_id === STATE.rep);
+  $('#intelCount').textContent = `${list.length} report${list.length === 1 ? '' : 's'}`
+    + (STATE.rep ? ` · ${REP_BY_ID[STATE.rep].name}` : '');
+  const shown = list.slice(0, LIST_CAP);
+  $('#mlist').innerHTML = shown.length ? shown.map(m => `
+    <button class="mrow" type="button" data-m="${m.id}" aria-current="${STATE.meeting === m.id}">
+      <span class="l1"><span class="d">${fmtDate(m.date)}</span>
+        <span class="a">${esc(m.account_name)}</span></span>
+      <span class="l2">
+        <span class="pill st-${m.stage}"><span class="sw"></span>${esc(m.stage)}</span>
+        <span class="pill at-${m.atmosphere}"><span class="sw"></span>${esc(m.atmosphere)}</span>
+        ${m.conference ? `<span class="pill" style="color:var(--accent)"><span class="sw"></span>Conference</span>` : ''}
+      </span>
+      <span class="l3">${esc(m.rep_name)} · ${esc(m.city)} · ${m.signals.length} signal${m.signals.length===1?'':'s'}</span>
+    </button>`).join('') + (list.length > LIST_CAP
+      ? `<p class="eyebrow" style="padding:12px 14px">Showing first ${LIST_CAP} of ${list.length} — narrow the filters to see the rest.</p>` : '')
+    : `<p class="empty">No meeting reports match these filters.</p>`;
+  $('#mlist').querySelectorAll('[data-m]').forEach(b =>
+    b.addEventListener('click', () => { STATE.meeting = b.dataset.m; render(); }));
+
+  if (!shown.some(m => m.id === STATE.meeting)) STATE.meeting = shown.length ? shown[0].id : null;
+  renderReader();
+}
+
+function renderReader() {
+  const el = $('#reader');
+  const m = DATA.meetings.find(x => x.id === STATE.meeting);
+  if (!m) { el.innerHTML = `<p class="empty">Select a meeting report to read the full transcript.</p>`; return; }
+  const acc = ACC_BY_ID[m.account_id];
+  el.innerHTML = `<div class="reader-body">
+    <h3>${esc(m.account_name)}</h3>
+    <p class="meta">${fmtDate(m.date)} · ${m.duration_min} min · ${esc(m.venue)} · ${esc(m.city)}, ${esc(m.country)}</p>
+
+    <div class="extract">
+      <div><div class="lbl">Extracted summary</div><p>${esc(m.summary)}</p></div>
+      <div><div class="lbl">Present</div><p>${esc(m.rep_name)} <span style="color:var(--ink-3)">(field rep)</span> · ${
+        m.attendees.map(a => `${esc(a.name)} <span style="color:var(--ink-3)">(${esc(a.role)})</span>`).join(' · ')}</p></div>
+      <div><div class="lbl">Relationship</div>
+        <p><span class="pill st-${m.stage}"><span class="sw"></span>${esc(m.stage)}</span>
+           <span class="pill at-${m.atmosphere}"><span class="sw"></span>${esc(m.atmosphere)} atmosphere</span>
+           ${acc ? `<span class="pill" style="color:var(--${acc.health==='Healthy'?'good':acc.health==='Watch'?'warn':'critical'})"><span class="sw"></span>${esc(acc.health)}</span>` : ''}
+           <span class="pill" style="color:var(--ink-3)"><span class="sw"></span>${esc(m.purpose)}</span></p>
+        <p style="color:var(--ink-3);font-size:12px;margin-top:4px">${esc(m.stage_note)}</p></div>
+      <div><div class="lbl">Signals detected</div><div class="chips">${
+        m.signals.length ? m.signals.map(s => `<span class="chip sig">${esc(DATA.signal_labels[s] || s)}</span>`).join('')
+                         : '<span class="chip">None flagged</span>'}</div></div>
+      <div><div class="lbl">Topics</div><div class="chips">${m.topics.map(t => `<span class="chip">${esc(t)}</span>`).join('')}</div></div>
+      <div class="next"><div class="lbl">Committed next step</div><p>${esc(m.next_step)}</p></div>
+    </div>
+
+    <div class="tr-head"><span class="eyebrow">Full transcript</span><span class="rule"></span>
+      <span class="eyebrow">${m.transcript.length} turns · ${m.word_count} words</span></div>
+    ${m.transcript.map(t => `
+      <div class="turn ${t.speaker === m.rep_name ? 'rep' : ''}">
+        <span class="who">${esc(t.speaker)}</span><span class="said">${esc(t.text)}</span>
+      </div>`).join('')}
+  </div>`;
+}
+
+/* ============================================================ orbit
+   A radial relationship map. Radius = how many relationship hops a record sits
+   from the node at the centre; angle = lineage, so children stay inside their
+   parent's arc. Selecting any node makes it the new centre and the layout
+   re-derives around it. Ring colour is redundant with radius (never the sole
+   carrier of meaning); node glyph carries record type. */
+const ocv = $('#orbit'), octx = ocv.getContext('2d');
+const OCX = ocv.width / 2, OCY = ocv.height / 2;
+const RING_R = [91, 169, 241];
+const RING_VAR = ['--ring-1', '--ring-2', '--ring-3'];
+
+const ORB = {
+  focus: { type:'force', id:null, label:'Field Watch' },
+  trail: [{ type:'force', id:null, label:'Field Watch' }],
+  layout: null, hits: [], hover: null, dirty: true,
+  live: new Map(), prev: new Map(),
+  t: 1, tStart: 0, dur: 820, rotFrom: 0, rot: 0,
+  zoom: 1, panX: 0, panY: 0,
+};
+const ZOOM_MIN = 0.45, ZOOM_MAX = 4;
+/* Everything is drawn about this point rather than the raw canvas centre, so
+   zoom and pan fall out of the existing polar maths without touching it. */
+const cx = () => OCX + ORB.panX;
+const cy = () => OCY + ORB.panY;
+/* Marks scale with zoom but not linearly — at 4x, linear scaling turns dots
+   into blobs that swallow their neighbours; at 0.45x they vanish. */
+const markScale = () => Math.max(0.7, Math.min(1.9, Math.pow(ORB.zoom, 0.6)));
+
+function clampPan() {
+  const lim = Math.max(ocv.width, ocv.height) * 0.75 * ORB.zoom;
+  ORB.panX = Math.max(-lim, Math.min(lim, ORB.panX));
+  ORB.panY = Math.max(-lim, Math.min(lim, ORB.panY));
+}
+
+/* Zoom about a fixed screen point (the cursor, or the canvas centre for the
+   buttons) so whatever you were looking at stays put. Zooming about the origin
+   instead makes the thing under the pointer slide away as you scroll. */
+function zoomAbout(px, py, factor) {
+  const next = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, ORB.zoom * factor));
+  if (next === ORB.zoom) return;
+  const wx = (px - cx()) / ORB.zoom, wy = (py - cy()) / ORB.zoom;
+  ORB.zoom = next;
+  ORB.panX = px - OCX - wx * ORB.zoom;
+  ORB.panY = py - OCY - wy * ORB.zoom;
+  clampPan();
+  // Positions are cached in screen space for transitions; a zoom invalidates
+  // them, so drop the cache rather than animate from stale coordinates.
+  ORB.prev = new Map();
+  ORB.dirty = true;
+  paintZoomLabel();
+}
+
+function resetZoom() {
+  ORB.zoom = 1; ORB.panX = 0; ORB.panY = 0;
+  ORB.prev = new Map();
+  ORB.dirty = true;
+  paintZoomLabel();
+}
+
+function paintZoomLabel() {
+  const el = $('#orbitZoom');
+  if (el) el.textContent = Math.round(ORB.zoom * 100) + '%';
+}
+const easeInOut = x => x < .5 ? 4*x*x*x : 1 - Math.pow(-2*x + 2, 3) / 2;
+const isDark = () => getComputedStyle(document.documentElement).colorScheme.trim().startsWith('dark');
+
+function orbitModel(f) {
+  const F = ORB.focus;
+  const acctTip = a => `<b>${esc(a.name)}</b><br>${esc(a.industry)}<br>${esc(a.stage)} · ${esc(a.health)}<br>${fmtUSD(a.pipeline_usd)} open · ${esc(a.city)}`;
+  const repTip  = r => `<b>${esc(r.name)}</b><br>${esc(r.disposition)} — ${esc(r.city)}<br>${esc(r.industries.join(' · '))}<br>${Math.round(r.attainment*100)}% of quota`;
+  const mtgTip  = m => `<b>${esc(m.account_name)}</b><br>${fmtDate(m.date)} · ${esc(m.atmosphere)}<br>${esc(m.rep_name)} · ${esc(m.city)}`;
+  const accNode = a => ({ id:'a'+a.id, label:a.name, type:'account', stage:a.stage, tip:acctTip(a), ref:{type:'account', id:a.id} });
+  const mtgNode = (m, lbl) => ({ id:'m'+m.id, label:lbl, type:'meeting', atmo:m.atmosphere, tip:mtgTip(m), ref:{type:'meeting', id:m.id} });
+
+  const repNode = r => ({ id:'r'+r.id, label:r.name, type:'rep', tip:repTip(r), ref:{type:'rep', id:r.id} });
+  const indNode = ind => ({ id:'i'+ind, label:ind, type:'industry', ref:{type:'industry', id:ind},
+    tip:`<b>${esc(ind)}</b><br>${f.reps.filter(r=>r.industries.includes(ind)).length} reps cover it<br>${f.accounts.filter(a=>a.industry===ind).length} accounts in scope` });
+
+  if (F.type === 'region') {
+    if (!DATA.regions.includes(F.id)) return null;
+    const reps = f.reps.filter(r => r.home_region === F.id);
+    return { center:{ label:F.id, sub:`${reps.length} reps · ${f.accounts.filter(a=>a.region===F.id).length} accounts` },
+      ringLabels:['INDUSTRIES','FIELD REPS','ACCOUNTS'],
+      tree: DATA.industries.filter(i => reps.some(r => r.industries.includes(i))).map(ind => ({
+        ...indNode(ind),
+        children: reps.filter(r => r.industries.includes(ind)).map(r => ({ ...repNode(r),
+          children: f.accounts.filter(a => a.owner_id === r.id && a.industry === ind).map(accNode) }))
+      })) };
+  }
+  if (F.type === 'industry') {
+    if (!DATA.industries.includes(F.id)) return null;
+    const reps = f.reps.filter(r => r.industries.includes(F.id));
+    const accs = f.accounts.filter(a => a.industry === F.id);
+    return { center:{ label:F.id, sub:`${reps.length} reps · ${accs.length} accounts · ${fmtUSD(accs.reduce((s,a)=>s+a.pipeline_usd,0))} open` },
+      ringLabels:['REGIONS','FIELD REPS','ACCOUNTS'],
+      tree: DATA.regions.map(reg => ({
+        id:'e'+reg, label:reg, type:'region', ref:{type:'region', id:reg},
+        tip:`<b>${esc(reg)}</b><br>${reps.filter(r=>r.home_region===reg).length} reps in ${esc(F.id)}`,
+        children: reps.filter(r => r.home_region === reg).map(r => ({ ...repNode(r),
+          children: accs.filter(a => a.owner_id === r.id).map(accNode) }))
+      })).filter(n => n.children.length) };
+  }
+  if (F.type === 'rep') {
+    const r = REP_BY_ID[F.id];
+    if (!r) return null;
+    const accs = f.accounts.filter(a => a.owner_id === r.id);
+    const centre = { label:r.name, sub:`${r.disposition} — ${r.city}` };
+    if (accs.length) return { center:centre, ringLabels:['STAGES','ACCOUNTS','MEETINGS'],
+      tree: STAGES.filter(s => accs.some(a => a.stage === s)).map(s => ({
+        id:'s'+s, label:s, type:'stage', tip:`<b>${esc(s)}</b><br>${accs.filter(a=>a.stage===s).length} accounts`,
+        children: accs.filter(a => a.stage === s).map(a => ({ ...accNode(a),
+          children: f.meetings.filter(m => m.account_id === a.id && m.rep_id === r.id).map(m => mtgNode(m, fmtDate(m.date))) }))
+      })) };
+    // Reps carrying no accounts of their own still cover other people's — show
+    // the meetings they actually filed rather than an empty orbit.
+    const ms = f.meetings.filter(m => m.rep_id === r.id);
+    return { center:centre, ringLabels:['ATMOSPHERE','MEETINGS','SIGNALS'],
+      tree: ATMOS.filter(at => ms.some(m => m.atmosphere === at)).map(at => ({
+        id:'t'+at, label:at, type:'atmo', tip:`<b>${esc(at)}</b><br>${ms.filter(m=>m.atmosphere===at).length} reports`,
+        children: ms.filter(m => m.atmosphere === at).map(m => ({ ...mtgNode(m, m.account_name),
+          children: m.signals.map(s => ({ id:'g'+s, label:DATA.signal_labels[s]||s, type:'signal',
+            tip:`<b>${esc(DATA.signal_labels[s]||s)}</b>` })) }))
+      })) };
+  }
+  if (F.type === 'account') {
+    const a = ACC_BY_ID[F.id];
+    if (!a) return null;
+    const ms = f.meetings.filter(m => m.account_id === a.id);
+    return { center:{ label:a.name, sub:`${a.stage} · ${a.health} · ${fmtUSD(a.pipeline_usd)} open` },
+      ringLabels:['ATMOSPHERE','MEETINGS','SIGNALS'],
+      tree: ATMOS.filter(at => ms.some(m => m.atmosphere === at)).map(at => ({
+        id:'t'+at, label:at, type:'atmo', tip:`<b>${esc(at)}</b><br>${ms.filter(m=>m.atmosphere===at).length} reports`,
+        children: ms.filter(m => m.atmosphere === at).map(m => ({ ...mtgNode(m, fmtDate(m.date)),
+          children: m.signals.map(s => ({ id:'g'+s, label:DATA.signal_labels[s]||s, type:'signal',
+            tip:`<b>${esc(DATA.signal_labels[s]||s)}</b><br>flagged in this report` })) }))
+      })) };
+  }
+  if (F.type === 'meeting') {
+    const m = DATA.meetings.find(x => x.id === F.id);
+    if (!m) return null;
+    return { center:{ label:m.account_name, sub:`${fmtDate(m.date)} · ${m.atmosphere} · ${m.rep_name}` },
+      ringLabels:['FACETS','DETAIL',''],
+      tree: [
+        { id:'fa', label:'Present', type:'facet', tip:`<b>Present</b><br>${m.attendees.length+1} people`,
+          children:[{ id:'p0', label:m.rep_name, type:'rep', tip:`<b>${esc(m.rep_name)}</b><br>field rep`, ref:{type:'rep', id:m.rep_id} },
+            ...m.attendees.map((a,i) => ({ id:'p'+(i+1), label:a.name, type:'attendee', tip:`<b>${esc(a.name)}</b><br>${esc(a.role)}` }))] },
+        { id:'fs', label:'Signals', type:'facet', tip:`<b>Signals</b><br>${m.signals.length} detected`,
+          children: m.signals.map(s => ({ id:'g'+s, label:DATA.signal_labels[s]||s, type:'signal', tip:`<b>${esc(DATA.signal_labels[s]||s)}</b>` })) },
+        { id:'ft', label:'Topics', type:'facet', tip:`<b>Topics</b>`,
+          children: m.topics.map((t,i) => ({ id:'o'+i, label:t, type:'topic', tip:`<b>${esc(t)}</b>` })) },
+        { id:'fc', label:'Account', type:'facet', tip:`<b>Account</b>`,
+          children: ACC_BY_ID[m.account_id] ? [accNode(ACC_BY_ID[m.account_id])] : [] },
+      ].filter(n => n.children.length) };
+  }
+  // root — the inner ring's dimension is the user's choice
+  const centre = { label:'FIELD WATCH', sub:`${f.reps.length} reps · ${f.accounts.length} accounts` };
+
+  if (STATE.groupBy === 'industry') {
+    return { center:centre, ringLabels:['INDUSTRIES','FIELD REPS','ACCOUNTS'],
+      tree: DATA.industries.map(ind => ({ ...indNode(ind),
+        children: f.reps.filter(r => r.industries.includes(ind)).map(r => ({ ...repNode(r),
+          // A rep covering three verticals appears under each — the account
+          // split keeps the leaf ring free of duplicates.
+          children: f.accounts.filter(a => a.owner_id === r.id && a.industry === ind).map(accNode) }))
+      })).filter(n => n.children.length) };
+  }
+
+  if (STATE.groupBy === 'stage') {
+    return { center:centre, ringLabels:['STAGES','INDUSTRIES','ACCOUNTS'],
+      tree: STAGES.map(s => ({
+        id:'s'+s, label:s, type:'stage',
+        tip:`<b>${esc(s)}</b><br>${f.accounts.filter(a=>a.stage===s).length} accounts in scope`,
+        children: DATA.industries.map(ind => ({ ...indNode(ind), id:'s'+s+'i'+ind,
+          children: f.accounts.filter(a => a.stage === s && a.industry === ind).map(accNode)
+        })).filter(n => n.children.length)
+      })).filter(n => n.children.length) };
+  }
+
+  return { center:centre, ringLabels:['REGIONS','FIELD REPS','ACCOUNTS'],
+    tree: DATA.regions.map(reg => {
+      const reps = f.reps.filter(r => r.home_region === reg);
+      return { id:'e'+reg, label:reg, type:'region', tip:`<b>${esc(reg)}</b><br>${reps.length} reps based here`,
+        ref:{type:'region', id:reg},
+        children: reps.map(r => ({ ...repNode(r),
+          children: f.accounts.filter(a => a.owner_id === r.id).map(accNode) })) };
+    }).filter(n => n.children.length) };
+}
+
+const leaves = n => n.children && n.children.length ? n.children.reduce((s,c) => s + leaves(c), 0) : 1;
+
+function allocate(list, a0, a1, ring, parentKey, out) {
+  const total = list.reduce((s,n) => s + leaves(n), 0) || 1;
+  const gap = Math.min(0.05, (a1 - a0) * 0.02 / Math.max(1, list.length));
+  let a = a0;
+  for (const n of list) {
+    const w = leaves(n) / total * (a1 - a0);
+    const key = parentKey + '/' + n.id;
+    out.push({ key, parentKey, label:n.label, type:n.type, tip:n.tip, ref:n.ref || null,
+               stage:n.stage, atmo:n.atmo, ring, angle:a + w/2 });
+    if (n.children && n.children.length && ring < RING_R.length - 1)
+      allocate(n.children, a + gap, a + w - gap, ring + 1, key, out);
+    a += w;
+  }
+}
+
+function buildOrbit(f) {
+  // A focus that the current filters removed falls back to the root.
+  const F = ORB.focus;
+  const gone = (F.type === 'rep' && !f.reps.some(r => r.id === F.id))
+            || (F.type === 'account' && !f.accounts.some(a => a.id === F.id))
+            || (F.type === 'meeting' && !f.meetings.some(m => m.id === F.id));
+  if (gone) { ORB.focus = { type:'force', id:null, label:'Field Watch' }; ORB.trail = [ORB.focus]; }
+
+  const ROOT = { type:'force', id:null, label:'Field Watch' };
+  let model = orbitModel(f);
+  // Only an unresolvable record sends you back to the root. A focus that is
+  // valid but has nothing under it in the current scope stays put and says so —
+  // silently teleporting to the root loses the user's place.
+  if (!model) {
+    ORB.focus = ROOT; ORB.trail = [ROOT];
+    model = orbitModel(f);
+  }
+  const nodes = [];
+  if (model && model.tree.length) allocate(model.tree, -Math.PI/2, -Math.PI/2 + Math.PI*2, 0, '', nodes);
+  ORB.layout = { center: model.center, ringLabels: model.ringLabels, nodes };
+  ORB.dirty = true;
+  const per = [0,1,2].map(i => nodes.filter(n => n.ring === i).length);
+  $('#orbitScope').textContent = nodes.length
+    ? `${per[0]} · ${per[1]} · ${per[2]} across 3 rings` : 'nothing in scope';
+  renderCrumbs();
+}
+
+function focusOrbit(ref, label) {
+  const prevNode = ORB.hits.find(h => h.node.ref && h.node.ref.type === ref.type && h.node.ref.id === ref.id);
+  ORB.prev = new Map(ORB.live);
+  // Start the new layout rotated to where the selected node sat, then settle —
+  // this is the visible "reorientation".
+  let d = prevNode ? (prevNode.node.angle + ORB.rot) + Math.PI/2 : 0;
+  while (d > Math.PI) d -= Math.PI*2;
+  while (d < -Math.PI) d += Math.PI*2;
+  ORB.rotFrom = d;
+  ORB.t = 0; ORB.tStart = performance.now();
+
+  ORB.focus = { ...ref, label };
+  const at = ORB.trail.findIndex(x => x.type === ref.type && x.id === ref.id);
+  if (at >= 0) ORB.trail = ORB.trail.slice(0, at + 1);
+  else ORB.trail = [...ORB.trail, ORB.focus];
+
+  if (ref.type === 'rep') STATE.rep = ref.id;
+  if (ref.type === 'meeting') STATE.meeting = ref.id;
+  render();
+}
+
+/* Selecting a rep anywhere — map marker, roster row — reorients the orbit too,
+   so the two views never disagree about what is selected. */
+function selectRep(id) {
+  const ROOT = { type:'force', id:null, label:'Field Watch' };
+  if (STATE.rep === id) {
+    STATE.rep = null;
+    if (ORB.focus.type === 'rep' && ORB.focus.id === id) {
+      ORB.prev = new Map(ORB.live); ORB.rotFrom = 0; ORB.t = 0; ORB.tStart = performance.now();
+      ORB.focus = ROOT; ORB.trail = [ROOT];
+    }
+    render(); return;
+  }
+  if (REP_BY_ID[id]) { ORB.trail = [ROOT]; focusOrbit({ type:'rep', id }, REP_BY_ID[id].name); }
+  else { STATE.rep = id; render(); }
+}
+
+function renderCrumbs() {
+  $('#crumbs').innerHTML = ORB.trail.map((c, i) => {
+    const last = i === ORB.trail.length - 1;
+    const lbl = c.label.length > 26 ? c.label.slice(0, 25) + '…' : c.label;
+    return (i ? `<span class="crumb-sep">›</span>` : '') +
+      `<button class="crumb" type="button" data-crumb="${i}" aria-current="${last}">${esc(lbl)}</button>`;
+  }).join('');
+  $('#crumbs').insertAdjacentHTML('beforeend',
+    `<span class="eyebrow" style="margin-left:10px;color:var(--ink-3)">Ring = one step out · click a node to re-centre · drag to pan</span>`);
+  $('#crumbs').querySelectorAll('[data-crumb]').forEach(b => b.addEventListener('click', () => {
+    const c = ORB.trail[+b.dataset.crumb];
+    if (c.type === 'force') {
+      ORB.prev = new Map(ORB.live); ORB.rotFrom = 0; ORB.t = 0; ORB.tStart = performance.now();
+      ORB.focus = c; ORB.trail = ORB.trail.slice(0, 1); STATE.rep = null; render();
+    } else focusOrbit({ type:c.type, id:c.id }, c.label);
+  }));
+}
+
+
+function drawOrbit() {
+  const W = ocv.width, H = ocv.height;
+  octx.clearRect(0, 0, W, H);
+  octx.fillStyle = cssv('--sunk'); octx.fillRect(0, 0, W, H);
+  if (!ORB.layout) return;
+
+  const now = performance.now();
+  if (ORB.t < 1) ORB.t = Math.min(1, (now - ORB.tStart) / ORB.dur);
+  const e = easeInOut(ORB.t);
+  ORB.rot = ORB.rotFrom * (1 - e);
+
+  const used = new Set(ORB.layout.nodes.map(n => n.ring));
+
+  // Ring guides + labels, all at 12 o'clock. Ring 1 is the only ring whose
+  // nodes carry standing labels, and those extend outward — so its ring label
+  // goes just inside its circle, where nothing else is ever drawn.
+  octx.save();
+  octx.font = '600 13.5px ui-monospace, Consolas, monospace';
+  octx.textAlign = 'center';
+  octx.lineJoin = 'round';
+  RING_R.forEach((rr, i) => {
+    if (!used.has(i)) return;
+    octx.strokeStyle = cssv('--graticule'); octx.lineWidth = 1;
+    const zr = rr * ORB.zoom;
+    octx.beginPath(); octx.arc(cx(), cy(), zr, 0, Math.PI*2); octx.stroke();
+    const lbl = ORB.layout.ringLabels[i];
+    if (!lbl) return;
+    const ly = cy() - zr + (i === 0 ? 22 : -11);
+    const txt = lbl.toUpperCase().split('').join(' ');
+    octx.globalAlpha = .9;
+    octx.strokeStyle = cssv('--sunk'); octx.lineWidth = 3.5;
+    octx.strokeText(txt, cx(), ly);
+    octx.fillStyle = cssv(RING_VAR[i]);
+    octx.fillText(txt, cx(), ly);
+    octx.globalAlpha = 1;
+  });
+  octx.restore();
+
+  // resolve positions
+  const pos = new Map();
+  for (const n of ORB.layout.nodes) {
+    const rr = RING_R[n.ring] * ORB.zoom, ang = n.angle + ORB.rot;
+    const tx = cx() + Math.cos(ang) * rr, ty = cy() + Math.sin(ang) * rr;
+    const p = ORB.prev.get(n.key);
+    const sx = p ? p.x : cx(), sy = p ? p.y : cy();
+    pos.set(n.key, { x: sx + (tx - sx) * e, y: sy + (ty - sy) * e });
+  }
+
+  // connectors
+  octx.lineWidth = 1;
+  for (const n of ORB.layout.nodes) {
+    const p = pos.get(n.key), q = n.parentKey ? pos.get(n.parentKey) : { x: cx(), y: cy() };
+    if (!p || !q) continue;
+    const hot = ORB.hover && (ORB.hover.key === n.key || ORB.hover.key === n.parentKey);
+    octx.strokeStyle = cssv(RING_VAR[n.ring]);
+    // Low-alpha colour reads as haze on paper, so the light theme runs thinner.
+    const wash = isDark() ? [.22, .13, .07] : [.17, .09, .04];
+    octx.globalAlpha = hot ? .55 : wash[n.ring] * e;
+    octx.beginPath(); octx.moveTo(q.x, q.y); octx.lineTo(p.x, p.y); octx.stroke();
+  }
+  octx.globalAlpha = 1;
+
+  // Ring-1 labels are always drawn, so tightly-packed neighbours get staggered
+  // outward instead of overprinting each other.
+  const labelPush = new Map();
+  {
+    const ring0 = ORB.layout.nodes.filter(n => n.ring === 0).sort((a, b) => a.angle - b.angle);
+    let lastAngle = -Infinity, lastPush = 0;
+    for (const n of ring0) {
+      const p = (n.angle - lastAngle) < 0.50 && lastPush === 0 ? 20 : 0;
+      labelPush.set(n.key, p); lastAngle = n.angle; lastPush = p;
+    }
+  }
+
+  // nodes
+  ORB.hits = [];
+  for (const n of ORB.layout.nodes) {
+    const p = pos.get(n.key);
+    const base = (n.ring === 0 ? 9 : n.ring === 1 ? 5.4 : 3.1) * markScale();
+    const hot = ORB.hover && ORB.hover.key === n.key;
+    const rad = hot ? base + 2.5 : base;
+    const col = cssv(RING_VAR[n.ring]);
+    octx.globalAlpha = e;
+    octx.fillStyle = col; octx.strokeStyle = cssv('--sunk'); octx.lineWidth = 1.6;
+    octx.beginPath();
+    if (n.type === 'account')      octx.rect(p.x - rad, p.y - rad, rad*2, rad*2);
+    else if (n.type === 'meeting') { octx.moveTo(p.x, p.y-rad-1); octx.lineTo(p.x+rad+1, p.y); octx.lineTo(p.x, p.y+rad+1); octx.lineTo(p.x-rad-1, p.y); octx.closePath(); }
+    else if (n.ring === 0) {        // hexagon for the grouping ring
+      for (let k = 0; k < 6; k++) { const a = k*Math.PI/3 - Math.PI/2;
+        const x = p.x + Math.cos(a)*(rad+1), y = p.y + Math.sin(a)*(rad+1);
+        k ? octx.lineTo(x, y) : octx.moveTo(x, y); } octx.closePath();
+    }
+    else octx.arc(p.x, p.y, rad, 0, Math.PI*2);
+    octx.fill(); octx.stroke();
+    octx.globalAlpha = 1;
+
+    if (n.ring === 0 && e > .55) {   // ring-1 nodes are always labelled
+      // Place the label radially outward from the centre so labels fan out
+      // around the ring rather than stacking at similar heights.
+      const dx = p.x - cx(), dy = p.y - cy(), d = Math.hypot(dx, dy) || 1;
+      const ux = dx / d, uy = dy / d;
+      const lr = rad + 12 + (labelPush.get(n.key) || 0);
+      const lx = p.x + ux * lr, ly = p.y + uy * lr;
+      octx.font = '600 12.5px ui-monospace, Consolas, monospace';
+      octx.textAlign = ux < -0.25 ? 'right' : ux > 0.25 ? 'left' : 'center';
+      const lbl = n.label.length > 17 ? n.label.slice(0, 16) + '…' : n.label;
+      const lyy = ly + (Math.abs(ux) > 0.25 ? 3.5 : uy < 0 ? -3 : 10);
+      octx.globalAlpha = (e - .55) / .45;
+      // Halo so the label stays legible over ring labels and connector lines.
+      octx.strokeStyle = cssv('--sunk'); octx.lineWidth = 3.5; octx.lineJoin = 'round';
+      octx.strokeText(lbl.toUpperCase(), lx, lyy);
+      octx.fillStyle = cssv('--ink-1');
+      octx.fillText(lbl.toUpperCase(), lx, lyy);
+      octx.globalAlpha = 1;
+    }
+    if (n.ref) ORB.hits.push({ x: p.x, y: p.y, r: Math.max(7, rad + 4), node: n });
+    ORB.live.set(n.key, p);
+  }
+
+  // hovered label for outer rings
+  if (ORB.hover && ORB.hover.ring > 0) {
+    const p = pos.get(ORB.hover.key);
+    if (p) {
+      octx.font = '600 14px ui-monospace, Consolas, monospace';
+      octx.textAlign = p.x < cx() ? 'right' : 'left';
+      const hx = p.x + (p.x < cx() ? -10 : 10);
+      octx.strokeStyle = cssv('--sunk'); octx.lineWidth = 4; octx.lineJoin = 'round';
+      octx.strokeText(ORB.hover.label, hx, p.y + 4);
+      octx.fillStyle = cssv('--ink-1');
+      octx.fillText(ORB.hover.label, hx, p.y + 4);
+    }
+  }
+
+  // centre
+  const c = ORB.layout.center;
+  octx.save();
+  // On paper the amber bloom turns to mud, so it is a dark-mode device only.
+  const gr = isDark() ? 62 : 26;
+  const g = octx.createRadialGradient(cx(), cy(), 2, cx(), cy(), gr);
+  g.addColorStop(0, cssv('--accent')); g.addColorStop(1, 'rgba(0,0,0,0)');
+  octx.globalAlpha = isDark() ? .28 : .10; octx.fillStyle = g;
+  octx.beginPath(); octx.arc(cx(), cy(), gr, 0, Math.PI*2); octx.fill();
+  octx.restore();
+  octx.fillStyle = cssv('--accent'); octx.strokeStyle = cssv('--sunk'); octx.lineWidth = 3;
+  octx.beginPath(); octx.arc(cx(), cy(), 13 * markScale(), 0, Math.PI*2); octx.fill(); octx.stroke();
+
+  octx.textAlign = 'center'; octx.fillStyle = cssv('--ink-1');
+  octx.font = '600 18px ui-monospace, Consolas, monospace';
+  const cl = c.label.length > 26 ? c.label.slice(0, 25) + '…' : c.label;
+  octx.fillText(cl.toUpperCase(), cx(), cy() + 42);
+  octx.fillStyle = cssv('--ink-3'); octx.font = '13px ui-monospace, Consolas, monospace';
+  const cs = c.sub.length > 40 ? c.sub.slice(0, 39) + '…' : c.sub;
+  octx.fillText(cs, cx(), cy() + 62);
+
+  if (!ORB.layout.nodes.length) {
+    octx.fillStyle = cssv('--ink-3'); octx.font = '13.5px ui-monospace, Consolas, monospace';
+    octx.fillText('No linked records in the current filter scope', cx(), cy() + 92);
+  }
+}
+
+function orbNodeAt(evt) {
+  const b = ocv.getBoundingClientRect();
+  const x = (evt.clientX - b.left) * (ocv.width / b.width);
+  const y = (evt.clientY - b.top) * (ocv.height / b.height);
+  let best = null, bd = 1e9;
+  for (const h of ORB.hits) {
+    const d = Math.hypot(h.x - x, h.y - y);
+    if (d < h.r && d < bd) { bd = d; best = h.node; }
+  }
+  return { node: best, atCentre: Math.hypot(x - cx(), y - cy()) < 30 * markScale() };
+}
+
+const orbTip = $('#orbTip');
+
+/* Pointer position in canvas backing-store coordinates, which is the space all
+   the geometry above is expressed in. */
+function orbPoint(evt) {
+  const b = ocv.getBoundingClientRect();
+  return { x: (evt.clientX - b.left) * (ocv.width / b.width),
+           y: (evt.clientY - b.top) * (ocv.height / b.height) };
+}
+
+/* Drag to pan. A drag has to suppress the click that follows it, or releasing
+   the mouse over a node would re-root the orbit when the user only meant to
+   move the view. 4px of slop keeps ordinary clicks from counting as drags. */
+const DRAG_SLOP = 4;
+let dragging = false, dragMoved = false, dragFrom = null, panFrom = null;
+
+ocv.addEventListener('mousedown', e => {
+  if (e.button !== 0) return;
+  dragging = true; dragMoved = false;
+  dragFrom = orbPoint(e);
+  panFrom = { x: ORB.panX, y: ORB.panY };
+});
+addEventListener('mouseup', () => { dragging = false; });
+ocv.addEventListener('wheel', e => {
+  e.preventDefault();
+  const p = orbPoint(e);
+  zoomAbout(p.x, p.y, e.deltaY < 0 ? 1.12 : 1 / 1.12);
+}, { passive: false });
+
+ocv.addEventListener('mousemove', e => {
+  if (dragging) {
+    const p = orbPoint(e);
+    const dx = p.x - dragFrom.x, dy = p.y - dragFrom.y;
+    if (dragMoved || Math.hypot(dx, dy) > DRAG_SLOP) {
+      dragMoved = true;
+      ORB.panX = panFrom.x + dx; ORB.panY = panFrom.y + dy;
+      clampPan();
+      ORB.prev = new Map();      // screen-space cache is invalid once panned
+      ORB.dirty = true;
+      ocv.style.cursor = 'grabbing';
+      orbTip.classList.remove('on');
+      return;
+    }
+  }
+  const { node, atCentre } = orbNodeAt(e);
+  if (node !== ORB.hover) { ORB.hover = node; ORB.dirty = true; }
+  // Hovering a rep node lights the same marker on the map. The map redraws
+  // every frame for its pulse, so it needs no dirty flag of its own.
+  STATE.hoverRep = (node && node.ref && node.ref.type === 'rep') ? node.ref.id : null;
+  ocv.style.cursor = node || (atCentre && ORB.trail.length > 1) ? 'pointer' : 'grab';
+  if (!node) { orbTip.classList.remove('on'); return; }
+  const b = ocv.getBoundingClientRect();
+  orbTip.innerHTML = node.tip || `<b>${esc(node.label)}</b>`;
+  orbTip.classList.add('on');
+  const tw = orbTip.offsetWidth, th = orbTip.offsetHeight;
+  let lx = e.clientX - b.left + 14, ly = e.clientY - b.top - th - 8;
+  if (lx + tw > b.width) lx = e.clientX - b.left - tw - 14;
+  if (ly < 0) ly = e.clientY - b.top + 16;
+  orbTip.style.left = lx + 'px'; orbTip.style.top = ly + 'px';
+});
+ocv.addEventListener('mouseleave', () => {
+  ORB.hover = null; STATE.hoverRep = null; ORB.dirty = true; orbTip.classList.remove('on');
+});
+ocv.addEventListener('click', e => {
+  if (dragMoved) { dragMoved = false; return; }   // that was a pan, not a pick
+  const { node, atCentre } = orbNodeAt(e);
+  if (node && node.ref) { focusOrbit(node.ref, node.label); return; }
+  if (atCentre && ORB.trail.length > 1) {
+    const up = ORB.trail[ORB.trail.length - 2];
+    if (up.type === 'force') {
+      ORB.prev = new Map(ORB.live); ORB.rotFrom = 0; ORB.t = 0; ORB.tStart = performance.now();
+      ORB.focus = up; ORB.trail = [up]; STATE.rep = null; render();
+    } else focusOrbit({ type:up.type, id:up.id }, up.label);
+  }
+});
+
+/* ============================================================ render */
+function render() {
+  const f = filtered();
+  window.__F = f;
+  renderScope(f);
+  renderRoster(f);
+  chartHeat(f); renderAttn(f); renderMapTimeline(f);
+  renderSigbar(f); renderMlist(f);
+  buildOrbit(f);
+}
+
+/* ============================================================ controls */
+function fillSelect(id, opts, allLabel) {
+  const el = $(id);
+  el.innerHTML = `<option value="all">${allLabel}</option>` +
+    opts.map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join('');
+}
+fillSelect('#fIndustry', DATA.industries, 'All industries');
+fillSelect('#fRegion', DATA.regions, 'All regions');
+fillSelect('#fStage', STAGES, 'All stages');
+fillSelect('#fAtmo', ATMOS, 'Any atmosphere');
+$('#fWindow').innerHTML = [[30,'Last 30 days'],[90,'Last 90 days'],[180,'Last 180 days']]
+  .map(([v,l]) => `<option value="${v}"${v===180?' selected':''}>${l}</option>`).join('');
+
+$('#fIndustry').addEventListener('change', e => { STATE.industry = e.target.value; render(); });
+$('#fRegion').addEventListener('change', e => { STATE.region = e.target.value; render(); });
+$('#fStage').addEventListener('change', e => { STATE.stage = e.target.value; render(); });
+$('#fAtmo').addEventListener('change', e => { STATE.atmo = e.target.value; render(); });
+$('#fWindow').addEventListener('change', e => { STATE.window = +e.target.value; render(); });
+
+let qt = null;
+$('#fSearch').addEventListener('input', e => {
+  clearTimeout(qt);
+  qt = setTimeout(() => { STATE.q = e.target.value.trim().toLowerCase(); render(); }, 160);
+});
+$('#fReset').addEventListener('click', () => {
+  Object.assign(STATE, { industry:'all', region:'all', stage:'all', atmo:'all', window:180, q:'', rep:null });
+  STATE.signals.clear();
+  $('#fIndustry').value = 'all'; $('#fRegion').value = 'all'; $('#fStage').value = 'all';
+  $('#fAtmo').value = 'all'; $('#fWindow').value = '180'; $('#fSearch').value = '';
+  render();
+});
+$('#sigClear').addEventListener('click', () => { STATE.signals.clear(); render(); });
+
+const toggle = (sel, key) => $(sel).addEventListener('click', () => {
+  STATE[key] = !STATE[key];
+  $(sel).setAttribute('aria-pressed', String(STATE[key]));
+});
+toggle('#tgTrails', 'trails');
+toggle('#tgConf', 'confs');
+
+// Buttons zoom about the canvas centre, which is where the focus node sits.
+$('#zoomIn').addEventListener('click', () => zoomAbout(OCX, OCY, 1.25));
+$('#zoomOut').addEventListener('click', () => zoomAbout(OCX, OCY, 1 / 1.25));
+$('#zoomReset').addEventListener('click', resetZoom);
+// Keyboard equivalents, active while the orbit has focus or is hovered.
+ocv.setAttribute('tabindex', '0');
+ocv.addEventListener('keydown', e => {
+  if (e.key === '+' || e.key === '=') { e.preventDefault(); zoomAbout(OCX, OCY, 1.25); }
+  else if (e.key === '-' || e.key === '_') { e.preventDefault(); zoomAbout(OCX, OCY, 1 / 1.25); }
+  else if (e.key === '0') { e.preventDefault(); resetZoom(); }
+});
+
+// Regrouping the inner ring returns to the root — a trail built under one
+// grouping has no meaning under another.
+document.querySelectorAll('[data-group]').forEach(b => b.addEventListener('click', () => {
+  STATE.groupBy = b.dataset.group;
+  document.querySelectorAll('[data-group]').forEach(o =>
+    o.setAttribute('aria-pressed', String(o.dataset.group === STATE.groupBy)));
+  const ROOT = { type:'force', id:null, label:'Field Watch' };
+  ORB.prev = new Map(ORB.live); ORB.rotFrom = 0; ORB.t = 0; ORB.tStart = performance.now();
+  ORB.focus = ROOT; ORB.trail = [ROOT]; STATE.rep = null;
+  render();
+}));
+
+/* theme — the viewer's OS preference is followed until the user picks a side,
+   after which the choice is remembered. */
+const THEME_KEY = 'fieldwatch-theme';
+const osTheme = () => matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+const activeTheme = () => document.documentElement.getAttribute('data-theme') || osTheme();
+function paintThemeButton() {
+  const t = activeTheme();
+  $('#themeToggle').textContent = t === 'dark' ? '◑ Dark' : '◐ Light';
+  $('#themeToggle').title = `Colour theme: ${t}. Click to switch.`;
+}
+function setTheme(t) {
+  document.documentElement.setAttribute('data-theme', t);
+  try { localStorage.setItem(THEME_KEY, t); } catch (e) { /* storage may be blocked */ }
+  paintThemeButton();
+}
+$('#themeToggle').addEventListener('click', () => setTheme(activeTheme() === 'dark' ? 'light' : 'dark'));
+try {
+  const saved = localStorage.getItem(THEME_KEY);
+  if (saved === 'dark' || saved === 'light') setTheme(saved);
+} catch (e) { /* ignore */ }
+paintThemeButton();
+matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => {
+  // No data-theme stamp means the OS drives the palette, and no mutation fires —
+  // repaint the button and mark the orbit dirty by hand.
+  if (!document.documentElement.getAttribute('data-theme')) { paintThemeButton(); ORB.dirty = true; }
+});
+
+/* map / orbit splitter -- drag to rebalance the cockpit row; the choice is
+   remembered so it survives a reload. */
+const gridA = document.querySelector('.grid-a');
+const splitEl = $('#orbitSplit');
+const SPLIT_KEY = 'fieldwatch-orbit-w';
+const ORBIT_MIN = 320, MAP_MIN = 340;
+
+function setOrbitWidth(px, persist) {
+  const total = gridA.getBoundingClientRect().width;
+  const max = Math.max(ORBIT_MIN, total - MAP_MIN - 14);
+  px = Math.max(ORBIT_MIN, Math.min(max, px));
+  gridA.style.setProperty('--orbit-w', px + 'px');
+  if (persist) { try { localStorage.setItem(SPLIT_KEY, String(px)); } catch (e) { /* storage may be blocked */ } }
+}
+try {
+  const saved = parseFloat(localStorage.getItem(SPLIT_KEY));
+  if (saved) setOrbitWidth(saved, false);
+} catch (e) { /* ignore */ }
+
+let splitDragging = false, splitStartX = 0, splitStartW = 580;
+splitEl.addEventListener('mousedown', e => {
+  splitDragging = true;
+  splitStartX = e.clientX;
+  splitStartW = parseFloat(getComputedStyle(gridA).getPropertyValue('--orbit-w')) || 580;
+  document.body.style.userSelect = 'none';
+});
+addEventListener('mousemove', e => {
+  if (!splitDragging) return;
+  setOrbitWidth(splitStartW + (splitStartX - e.clientX), false);   // drag left = orbit grows
+});
+addEventListener('mouseup', () => {
+  if (!splitDragging) return;
+  splitDragging = false;
+  document.body.style.userSelect = '';
+  setOrbitWidth(parseFloat(getComputedStyle(gridA).getPropertyValue('--orbit-w')) || 580, true);
+});
+splitEl.addEventListener('keydown', e => {
+  const cur = parseFloat(getComputedStyle(gridA).getPropertyValue('--orbit-w')) || 580;
+  if (e.key === 'ArrowLeft') { setOrbitWidth(cur + 20, true); e.preventDefault(); }
+  else if (e.key === 'ArrowRight') { setOrbitWidth(cur - 20, true); e.preventDefault(); }
+});
+
+/* clock */
+$('#railSnap').textContent = fmtDate(DATA.generated);
+setInterval(() => {
+  const d = new Date();
+  $('#railClock').textContent = [d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds()]
+    .map(n => String(n).padStart(2, '0')).join(':') + 'Z';
+}, 1000);
+
+renderMapLegend();
+render();
+mapLoop();
+// The artifact viewer's own theme control also stamps data-theme — keep the
+// canvas legend and the button label in step with it either way.
+new MutationObserver(() => { renderMapLegend(); paintThemeButton(); ORB.dirty = true; })
+  .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+</script>

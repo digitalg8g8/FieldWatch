@@ -76,7 +76,19 @@ So split the encoding:
 Reserve the pulse (`pulse: true`) for genuinely live marks. If everything
 pulses, nothing does.
 
-## Hit-testing
+## Hit-testing, hover and click in one call
+
+```js
+map.attach({
+  tooltip: CanvasViz.createTooltip(canvas.parentElement),
+  onSelect: p => p && selectRecord(p.id),
+});
+```
+
+`attach()` wires mousemove/hover/tooltip and click for you, built on `pick()`
+underneath. `pick()` stays exposed as the low-level primitive — reach for it
+directly if your hover/click semantics don't fit the callback shape (or see
+the manual-wiring pattern it replaces):
 
 ```js
 canvas.addEventListener('mousemove', e => {
@@ -93,6 +105,39 @@ whichever mark is drawn on top unreachable wherever it overlaps a neighbour.
 
 Hit radius is deliberately larger than the drawn mark. A 5px dot is unhittable
 by hand; the picker uses `max(9, r + 5)`.
+
+## Zoom and pan
+
+Both are opt-in — pass `zoomable: true` to `attach()`:
+
+```js
+map.attach({ tooltip: tip, zoomable: true, onChange: paintZoomLabel });
+document.getElementById('zoomIn').onclick = () =>
+  map.zoomAbout(canvas.width / 2, canvas.height / 2, 1.25);
+```
+
+Leaving `zoomable` off (the default) means a map embedded in a page that
+scrolls normally doesn't hijack the wheel, and doesn't grab a `tabindex` it
+has no use for — most maps that only ever show one fixed view don't need
+either.
+
+`zoomAbout(px, py, factor)` zooms about a **fixed screen point** — the cursor
+under a wheel event, or the canvas centre for a button — so whatever the
+reader was looking at stays under the pointer. Zooming about the origin
+instead makes the thing under the cursor slide away as they scroll, which is
+the single most common way a hand-rolled zoom feels broken. `resetZoom()`
+returns to zoom 1 (the whole world visible, which is also `zoomMin` — you
+cannot zoom out further, since the whole world already fits). `getZoom()`
+reads the current level, for a "137%" label.
+
+Panning is clamped so the zoomed map always **fully covers the canvas** — you
+can reveal a different part of the world, never a blank edge. That clamp is
+the reason a map can't zoom out below 1: at any zoom less than 1 the world
+would be smaller than the canvas, and there would be no pan position that
+covers it. `world_geo.py`'s land dots stay on their original fixed
+lat/lon grid at any zoom, so deep zoom spreads the same dots further apart
+rather than resolving new coastline detail — expected, given the geometry
+is deliberately low-poly to begin with (see above).
 
 ## Co-located marks
 

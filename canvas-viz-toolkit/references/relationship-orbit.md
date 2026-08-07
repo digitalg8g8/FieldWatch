@@ -141,6 +141,44 @@ Call `rebuild()` whenever the underlying data or filters change. Call
 `getTrail()` returns the breadcrumb path; `goTo(i)` jumps to an entry, `back()`
 steps up one, and clicking the centre also steps up.
 
+## Zoom and pan
+
+The same problem the map has, for the same reason: once a focus has enough
+children to crowd the outer ring, there is no other way to reach the ones that
+land off-canvas. Both are opt-in via `attach({ zoomable: true })`:
+
+```js
+orbit.attach({ tooltip: tip, zoomable: true, onChange: paintZoomLabel });
+document.getElementById('zoomIn').onclick = () =>
+  orbit.zoomAbout(canvas.width / 2, canvas.height / 2, 1.25);
+```
+
+`zoomAbout(px, py, factor)` follows the map's exact convention — zoom about a
+fixed screen point so whatever the reader was looking at stays under the
+pointer. `resetZoom()` and `getZoom()` match too. Where it genuinely differs:
+
+- **Range is `0.45`–`4` by default** (`zoomMin`/`zoomMax` options), not the
+  map's `1`–`8`. An orbit is often worth *shrinking* to see a wide tree at
+  once, which a map never is — the whole world already fits at zoom 1.
+- **Marks scale sub-linearly** (`zoom^0.6`, clamped) so a crowded ring at 4x
+  doesn't turn its dots into overlapping blobs, and a shrunk tree at 0.45x
+  doesn't lose them entirely. Ring *radii* scale fully — the layout genuinely
+  spreads out — only the marks themselves scale gently.
+- **Pan uses a loose leash, not a coverage clamp.** The map's pan is bounded
+  so it can never open a blank edge, because there is a whole world it must
+  keep covering. A radial diagram has no such obligation — there is nothing
+  wrong with panning it far enough to see blank background around the rings —
+  so the orbit just caps how far you can drag (`±75%` of the canvas size,
+  scaled by zoom) to stop the diagram getting lost in space, not to guarantee
+  full coverage.
+- **A zoom or pan drops the re-root transition's position cache.** Node
+  screen positions are cached to animate the "fly to the new centre" motion;
+  once the view has been zoomed or panned those cached coordinates are stale,
+  so both operations clear the cache rather than animate from the wrong place.
+
+Re-rooting works normally while zoomed — clicking a node re-centres the tree
+at whatever zoom level you left it, it does not reset to 1.
+
 ## Cross-linking
 
 Selection should be shared, not per-widget. When something elsewhere on the page

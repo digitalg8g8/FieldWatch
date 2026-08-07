@@ -1,6 +1,6 @@
 ---
 name: canvas-viz-toolkit
-description: Dependency-free canvas building blocks for data visuals that must run with no CDN, no map tiles and no charting library — a dot-matrix world map with great-circle routes, a re-rootable radial hierarchy explorer ("relationship orbit"), and a computable colour-palette validator. Use this whenever plotting geographic points, sites, shipments or routes on a world map; building an explorable hierarchy, org tree, network or drill-down view; or choosing series colours for any chart. Especially reach for it when the page is a published Artifact, an offline or air-gapped report, an emailed dashboard, or anything under a strict Content-Security-Policy, since Leaflet, Mapbox, D3, Plotly and Chart.js all fail there. Also use it before picking chart colours at all, because it can prove a palette is colourblind-safe instead of guessing. Works against the user's own data (CSV, JSON, database rows) — ask for their data if none was supplied.
+description: Dependency-free canvas building blocks for data visuals that must run with no CDN, no map tiles and no charting library — a dot-matrix world map with great-circle routes and opt-in zoom/pan, a re-rootable radial hierarchy explorer ("relationship orbit") with its own zoom/pan, a draggable splitter for resizing two panels against each other, and a computable colour-palette validator. Use this whenever plotting geographic points, sites, shipments or routes on a world map; building an explorable hierarchy, org tree, network or drill-down view; adding zoom/pan to either; letting a user drag-resize two panels in a layout; or choosing series colours for any chart. Especially reach for it when the page is a published Artifact, an offline or air-gapped report, an emailed dashboard, or anything under a strict Content-Security-Policy, since Leaflet, Mapbox, D3, Plotly and Chart.js all fail there. Also use it before picking chart colours at all, because it can prove a palette is colourblind-safe instead of guessing. Works against the user's own data (CSV, JSON, database rows) — ask for their data if none was supplied.
 ---
 
 # Canvas viz toolkit
@@ -20,14 +20,20 @@ before you discover that.
 | File | What it gives you |
 |---|---|
 | `assets/canvas-core.js` | Theme-aware colour reads, hit-testing, an idling render loop, tooltips, halo text, great-circle paths |
-| `assets/geomap.js` | World map: land dot matrix, graticule, glyph markers, pulsing "live" marks, route arcs |
-| `assets/orbit.js` | Re-rootable radial hierarchy explorer with transitions and breadcrumbs |
-| `assets/example.html` | A complete working page wiring all three — read this first |
+| `assets/geomap.js` | World map: land dot matrix, graticule, glyph markers, pulsing "live" marks, route arcs, opt-in zoom/pan |
+| `assets/orbit.js` | Re-rootable radial hierarchy explorer with transitions, breadcrumbs, opt-in zoom/pan |
+| `assets/splitter.js` | A draggable divider that resizes two panels against each other via one CSS custom property |
+| `assets/example.html` | A complete working page wiring all four — read this first |
 | `scripts/world_geo.py` | Generates the land geometry; also `gc_points` for routes |
 | `scripts/validate_palette.py` | Proves a palette is colourblind-safe. Run it; don't eyeball it |
 
-`canvas-core.js` is required by both components. Inline the files you need
-directly into the page (`<script>…</script>`) so the result stays one file.
+`canvas-core.js` is required by the map, orbit and splitter. Inline the files
+you need directly into the page (`<script>…</script>`) so the result stays
+one file.
+
+`examples/field-watch-dashboard/dashboard.html` is a full working app built
+from these pieces — open it directly if you want to see the destination
+before wiring your own.
 
 ## Start with the user's data
 
@@ -90,7 +96,12 @@ the *glyph* (`circle`, `ring`, `triangle`, `square`, `diamond`) and repeat it as
 text in a legend or a list beside the map. Colour then adds redundancy instead
 of carrying meaning alone.
 
-More detail, including hit-testing and the antimeridian: `references/geographic-map.md`.
+Wire hover/click/zoom in one call with `map.attach({ tooltip, onSelect, zoomable: true })` —
+`zoomable` is opt-in, so a map that only ever shows one fixed view doesn't
+hijack the page's scroll wheel for nothing.
+
+More detail, including hit-testing, zoom/pan and the antimeridian:
+`references/geographic-map.md`.
 
 ## The relationship orbit
 
@@ -119,7 +130,7 @@ const orbit = CanvasViz.createOrbit(canvas, {
   },
   onFocus: (focus, trail) => renderBreadcrumbs(trail)
 });
-orbit.attach({ tooltip: CanvasViz.createTooltip(wrap) });
+orbit.attach({ tooltip: CanvasViz.createTooltip(wrap), zoomable: true });
 orbit.rebuild();
 ```
 
@@ -130,7 +141,33 @@ orbit then shows an empty state and stays put. Collapsing both cases into "go
 back to root" means filtering silently teleports the user and loses their place,
 which feels like a bug even when it is deliberate.
 
-More detail, including why it stops at three rings: `references/relationship-orbit.md`.
+`zoomable: true` adds wheel-zoom, drag-to-pan and keyboard shortcuts, same as
+the map's — worth turning on for any orbit whose outer ring can get crowded
+enough that some nodes land off-canvas with no way to reach them.
+
+More detail, including why it stops at three rings and how its zoom differs
+from the map's: `references/relationship-orbit.md`.
+
+## Resizing two panels against each other
+
+A map and an orbit side by side almost always want to be user-resizable —
+neither one's "right" size is knowable in advance. `splitter.js` writes a
+single CSS custom property; your grid decides what it controls:
+
+```css
+.row { display: grid; grid-template-columns: minmax(320px,1fr) 14px minmax(320px, var(--split-w, 480px)); }
+```
+```js
+CanvasViz.createSplitter(handleEl, {
+  container: document.querySelector('.row'), property: '--split-w',
+  default: 480, min: 320, maxMargin: 340,
+  invert: true,   // true when the sized panel sits to the RIGHT of the handle
+});
+```
+
+Get `invert` backwards and the drag direction feels wrong from the very first
+interaction — see `references/splitter.md` for exactly which value to use
+where.
 
 ## Colour is computable — compute it
 
@@ -186,6 +223,13 @@ failures that matter are not visible in the source:
 - Click through the orbit to a leaf and back — does the breadcrumb stay honest?
 - Filter until something is empty — does it show an empty state or silently jump?
 - Flip the theme — do both canvases repaint?
+- If `zoomable` is on: does scroll-zoom keep the point under the cursor fixed,
+  not slide away? Does drag-to-pan work, and does releasing over a mark select
+  it only when you *didn't* just drag (a drag has to suppress the click after
+  it)?
+- If a splitter is in play: drag it to an extreme in both directions — does
+  the flexible side ever get squeezed to nothing? Does the sized panel's own
+  content (a square orbit canvas, a fixed-aspect map) still fit inside it?
 - Check the console for errors, and confirm the page doesn't scroll sideways.
 
 Verify these yourself rather than asking the user to check.
